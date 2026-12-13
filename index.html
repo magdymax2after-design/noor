@@ -10,6 +10,7 @@
 
 
 
+
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -511,7 +512,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v111</div>
+  <div class="buildtag" id="buildTag">v112</div>
 </header>
 
 <main>
@@ -1195,6 +1196,51 @@ var FACES = window.NOOR_FACES || {};
     }
     if(!box) return;
     box.innerHTML = "";
+    /* --- try every voice source here and pick with your ears --- */
+    var srcHead = document.createElement("div");
+    srcHead.className = "vgroup";
+    srcHead.textContent = "جرّب المصادر بنفسك — دوس «اسمع» واختار اللي يعجبك";
+    box.appendChild(srcHead);
+    var SOURCES = [
+      {name: "ResponsiveVoice (شبكة)", run: function(t, cb){
+        gtSay(t, function(){ cb(null); }, function(){ cb("فشل الاتصال"); });
+      }},
+      {name: "مايكروسوفت سلمى (مصري)", run: function(t, cb){
+        edgeTts(t, function(err, url){ if(url) playUrl(url, null); cb(err); });
+      }},
+      {name: "جوجل Leda (صوت العقل)", run: function(t, cb){
+        if(!AI.key){ cb("محتاج مفتاح"); return; }
+        ttsSay(t, AI.voice || "Leda", function(err, url){ if(url) playUrl(url, null); cb(err); });
+      }},
+      {name: "صوت الجهاز (ar-EG)", run: function(t, cb){
+        var v = pickArabicVoice();
+        if(!v){ cb("مفيش صوت عربي على الجهاز"); return; }
+        sayArabicDevice(t, function(){ cb(null); }, v);
+      }}
+    ];
+    SOURCES.forEach(function(src){
+      var row = document.createElement("div");
+      row.className = "vrow";
+      var nm = document.createElement("div");
+      nm.className = "vname";
+      nm.textContent = src.name;
+      var b = document.createElement("button");
+      b.type = "button"; b.textContent = "اسمع";
+      var st = document.createElement("small");
+      st.style.cssText = "display:block;margin-top:4px;font-size:11px;color:#8E2419";
+      b.addEventListener("click", function(){
+        b.textContent = "…"; st.style.color = "#7D6A62"; st.textContent = "بجرب…";
+        primeAudio();
+        src.run(TTS_SENTENCE, function(err){
+          b.textContent = "اسمع";
+          if(err){ st.style.color = "#8E2419"; st.textContent = "مش شغال: " + err; diagLog("voice source " + src.name + ": " + err); return; }
+          st.style.color = "#1f6b33"; st.textContent = "شغال ✓";
+          diagLog("voice source " + src.name + ": ok");
+        });
+      });
+      row.appendChild(nm); row.appendChild(b); row.appendChild(st);
+      box.appendChild(row);
+    });
     var gh = document.createElement("div");
     gh.className = "vgroup";
     gh.textContent = AI.key ? "أصوات نور (جوجل)" : "أصوات نور (جوجل) — محتاج مفتاح جوجل";
@@ -2066,7 +2112,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v111";
+  var BUILD = "v112";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
