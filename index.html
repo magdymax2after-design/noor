@@ -32,6 +32,7 @@
 
 
 
+
 <html lang="ar" dir="rtl">
 <head>
   <meta name="referrer" content="no-referrer">
@@ -535,7 +536,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v135</div>
+  <div class="buildtag" id="buildTag">v136</div>
 </header>
 
 <main>
@@ -2210,7 +2211,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v135";
+  var BUILD = "v136";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
@@ -4016,9 +4017,35 @@ var COURSE = [
       endTurn();
     }catch(e){ diagLog("native asr parse: " + e); }
   };
+  function nativeBridge(){ try{ return window.NativeASR || window.NoorNative || null; }catch(e){ return null; } }
+  /* every mic button goes to the APK's own recognizer when the bridge is there */
+  (function(){
+    var ids = ["sayMic", "freeMic", "homeMic"];
+    for(var i = 0; i < ids.length; i++){
+      (function(id){
+        var el = document.getElementById(id);
+        if(!el) return;
+        el.addEventListener("click", function(ev){
+          var br = nativeBridge();
+          if(!br || !br.start) return;
+          var ok = true;
+          try{ if(br.isAvailable && br.isAvailable() === false) ok = false; }catch(e){}
+          if(!ok){ ev.stopImmediatePropagation(); toast("المايك مش متاح على الجهاز — اكتب رسالتك"); return; }
+          try{
+            ev.stopImmediatePropagation();
+            diagLog("native bridge start " + id + " lang=" + recLang);
+            homeBusy = true; homeTxt = ""; srRetries = 0;
+            homeState("بتسمعك… اتكلم"); faceListening();
+            br.start(recLang);
+          }catch(e){ diagLog("native bridge throw: " + e.name); }
+        }, true);
+      })(ids[i]);
+    }
+  })();
   function startSR(){
-    if(window.NativeASR && window.NativeASR.start){
-      try{ diagLog("native asr start lang=" + recLang); window.NativeASR.start(recLang); setExpression("asking"); return; }
+    var BR = nativeBridge();
+    if(BR && BR.start){
+      try{ diagLog("native asr start lang=" + recLang); BR.start(recLang); setExpression("asking"); return; }
       catch(e){ diagLog("native asr throw: " + e.name); }
     }
     if(!SRClass){ showNoSr(); return; }
