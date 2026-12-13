@@ -132,6 +132,12 @@ main{padding:14px 14px 6px;max-width:480px;margin:0 auto}
   .vrow button{border:1px solid var(--line);background:#FBEAE6;color:var(--red-d);border-radius:9px;
     padding:6px 10px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
   .vrow.sel{border-color:var(--red);box-shadow:0 0 0 2px rgba(190,58,46,.12)}
+  .ttscard{margin:10px 0 0;border:1px solid #F3D6CE;background:#FFF6F3;border-radius:14px;padding:12px}
+  .ttscard .tt{font-weight:800;font-size:14px;color:#8E2419}
+  .ttscard p{font-size:12.5px;color:#8a6a5a;margin:6px 0 10px}
+  .ttscard .btn{width:100%;margin-bottom:8px}
+  .ttscard .steps{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+  .ttscard .steps ol{margin:0;padding-inline-start:18px;font-size:12.5px;line-height:1.7}
   .ttswarn{margin:8px 0 0;font-size:11.5px;line-height:1.5;color:#8E2419;background:#FBEAE6;
     border:1px solid #F3D6CE;border-radius:10px;padding:8px 10px}
   .convobar{display:flex;gap:8px;justify-content:center;margin:8px 0 2px}
@@ -435,7 +441,7 @@ nav a.active svg{color:var(--red)}
 
 /* toast */
 .toast{
-  position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translate(-50%,14px);
+  position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translate(-50%,14px);max-width:88vw;
   background:var(--red-d);color:#fff;font-size:13.5px;font-weight:700;
   padding:10px 16px;border-radius:999px;box-shadow:0 10px 24px rgba(142,36,25,.3);
   opacity:0;pointer-events:none;transition:all .25s ease;z-index:50;white-space:nowrap;
@@ -453,7 +459,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v73</div>
+  <div class="buildtag" id="buildTag">v77</div>
 </header>
 
 <main>
@@ -526,7 +532,22 @@ nav a.active svg{color:var(--red)}
         <button class="btn ghost" id="chatSend" type="button">ابعت</button>
       </div>
       </div>
-      <p class="ttswarn" id="ttsWarn" style="display:none">مفيش صوت عربي مثبت على الجهاز — العربي مكتوب في الرد لكن مش هيتنطق. الإعدادات ← تحويل النص لكلام ← تثبيت بيانات الصوت ← عربي.</p>
+      <div class="ttscard" id="ttsInstall" style="display:none">
+        <div class="tt" >مفيش صوت عربي على جهازك</div>
+        <p>العربي مكتوب تحت كل رد، بس مش هيتنطق لحد ما تركّب صوت عربي.</p>
+        <button class="btn" id="ttsStepsBtn" type="button">نزّل صوت عربي</button>
+        <div class="steps" id="ttsSteps" style="display:none">
+          <ol>
+            <li>Settings ← General management</li>
+            <li>Language and input ← Text-to-speech</li>
+            <li>Google Text-to-speech ← Install voice data</li>
+            <li>اختار <b>العربية</b> ونزّلها</li>
+            <li>ارجع للتطبيق — نور هتلقط الصوت لوحده</li>
+          </ol>
+        </div>
+        <button class="btn ghost" id="ttsSettingsBtn" type="button">افتح إعدادات الصوت</button>
+      </div>
+      <p class="ttswarn" id="ttsWarn" style="display:none">مفيش صوت عربي مثبت على الجهاز — العربي مكتوب في الرد لكن مش هيتنطق.</p>
       <p class="srnote">التعرّف على الكلام بيستخدم خدمة الصوت في المتصفح، وممكن يبعت الصوت لخدمة التعرّف. المحادثة محفوظة على جهازك.</p>
     </div>
     <div style="text-align:center"><button class="motionbtn" id="motionBtn" type="button">حركة أقل</button></div>
@@ -1069,6 +1090,35 @@ var FACES = window.NOOR_FACES || {};
     });
   }
 
+  function rescanVoices(){
+    var before = arVoice ? arVoice.name : "";
+    try{ voice = pickVoice(); }catch(e){}
+    arVoice = pickArabicVoice();
+    paintTtsInfo();
+    var card = document.getElementById("ttsInstall");
+    if(card) card.style.display = arVoice ? "none" : card.style.display;
+    if(!before && arVoice){ toast("صوت عربي بقى متاح: " + arVoice.name); }
+    return arVoice;
+  }
+  document.addEventListener("visibilitychange", function(){ if(!document.hidden) rescanVoices(); });
+  window.addEventListener("focus", rescanVoices);
+
+  var _ttsSteps = document.getElementById("ttsStepsBtn");
+  if(_ttsSteps) _ttsSteps.addEventListener("click", function(){
+    var el = document.getElementById("ttsSteps");
+    if(el) el.style.display = (el.style.display === "none" ? "block" : "none");
+  });
+  var _ttsSet = document.getElementById("ttsSettingsBtn");
+  if(_ttsSet) _ttsSet.addEventListener("click", function(){
+    /* Android does not let a web page open system settings; try the intent, then show the steps */
+    var el = document.getElementById("ttsSteps");
+    if(el) el.style.display = "block";
+    try{
+      location.href = "intent://#Intent;action=com.android.settings.TTS_SETTINGS;end";
+    }catch(e){}
+    setTimeout(function(){ toast("لو الإعدادات مفتحتش، اتبع الخطوات اللي فوق"); }, 900);
+  });
+
   var _aiSave = document.getElementById("aiSave");
   if(_aiSave) _aiSave.addEventListener("click", function(){
     var el = document.getElementById("aiKeyInput");
@@ -1431,6 +1481,7 @@ var FACES = window.NOOR_FACES || {};
   /* ---------- speech ---------- */
   var voice = null, arVoice = null;
   var arVoiceMissingWarned = false;
+  var hintedVoice = false;
   function paintTtsInfo(){
     var el = document.getElementById("ttsInfo");
     if(!el) return;
@@ -1460,7 +1511,9 @@ var FACES = window.NOOR_FACES || {};
       paintTtsInfo();
       var warn = document.getElementById("ttsWarn");
       if(warn) warn.style.display = "block";
-      if(!arVoiceMissingWarned){ arVoiceMissingWarned = true; toast("مفيش صوت عربي على الجهاز — العربي مكتوب في الرد"); }
+      if(!arVoiceMissingWarned){ arVoiceMissingWarned = true; }   /* the install card says it, no toast over the reply */
+      var card0 = document.getElementById("ttsInstall");
+      if(card0) card0.style.display = "block";
       if(onDone) onDone();
       return;
     }
@@ -1646,7 +1699,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v73";
+  var BUILD = "v77";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
@@ -2619,10 +2672,30 @@ var FACES = window.NOOR_FACES || {};
       cb("http " + res.status);
     }).catch(function(e){ cb("net " + (e && e.name)); });
   }
+  function aiTranslate(en, cb){
+    if(!AI.key || !AI.model){ cb("no key"); return; }
+    var url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(AI.model) + ":generateContent";
+    var body = {
+      system_instruction: {parts: [{text: "You translate English into Egyptian Arabic. Answer with the translation only: one line, no quotes, no explanation, no transliteration."}]},
+      contents: [{role: "user", parts: [{text: en}]}],
+      generationConfig: {temperature: 0.2, maxOutputTokens: 120}
+    };
+    fetch(url, {method: "POST", headers: {"Content-Type": "application/json", "x-goog-api-key": AI.key}, body: JSON.stringify(body)})
+      .then(function(r){ return r.json().then(function(j){ return {status: r.status, body: j}; }); })
+      .then(function(res){
+        if(res.status !== 200){ cb("http " + res.status); return; }
+        var c = (res.body.candidates || [])[0] || {};
+        var parts = (c.content && c.content.parts) || [];
+        var out = parts.map(function(p){ return p.text || ""; }).join(" ").trim();
+        if(!out){ cb("empty"); return; }
+        cb(null, out.replace(/^["'«»]+|["'«»]+$/g, "").trim());
+      })
+      .catch(function(e){ cb("net"); });
+  }
   function aiSplit(out){
     var reply = String(out || "").trim();
     var enPart = reply, arPart = "";
-    var mAR = reply.match(/(?:^|\n)\s*AR\s*[:：]\s*([\s\S]+)$/i);
+    var mAR = reply.match(/(?:^|[\s\n])AR\s*[:：]\s*([\s\S]+)$/i);
     if(mAR){ arPart = mAR[1].trim(); enPart = reply.slice(0, mAR.index).trim(); }
     if(!arPart){
       var idxAr = reply.search(/[\u0600-\u06FF]/);
@@ -2831,25 +2904,38 @@ var FACES = window.NOOR_FACES || {};
       homeState("نور بتفكر…");
       faceThinking();
 
+      function speakLocal(repV, doneAll){
+        var en = repV.en || "", ar = repV.ar || "";
+        if(!arVoice && ar) arVoice = pickArabicVoice();
+        if(en && ar && arVoice) say(en, function(){ sayArabic(ar, doneAll); });
+        else if(en) say(en, function(){ if(ar) sayArabic(ar, doneAll); else doneAll(); });
+        else if(ar){ if(arVoice) sayArabic(ar, doneAll); else doneAll(); }
+        else doneAll();
+      }
       function speakReply(repV){
         chatLog.push({role: "noor", en: repV.en, ar: repV.ar, ai: !!repV.ai, fix: fixV, ts: Date.now()});
         saveChat(); renderChat();
         homeState("نور بترد…");
         setTimeout(function(){
           faceSpeaking();
-          /* English first, then the Egyptian Arabic line: both voices in every reply */
-          var en = repV.en || "";
-          var ar = repV.ar || "";
-          if(!arVoice && ar) arVoice = pickArabicVoice();
           function doneAll(){ afterNoorSpoke(!!clean); }
-          if(en && ar && arVoice){
-            say(en, function(){ sayArabic(ar, doneAll); });
-          } else if(en){
-            say(en, function(){ if(ar) sayArabic(ar, doneAll); else doneAll(); });
-          } else if(ar){
-            if(arVoice) sayArabic(ar, doneAll); else doneAll();
+          var full = (repV.en || "") + (repV.ar ? " " + repV.ar : "");
+          if(AI.key && AI.voice && full){
+            /* the voice he picked speaks the whole reply, English then Arabic */
+            ttsSay(full, AI.voice, function(err, url){
+              if(err || !url){
+                diagLog("tts reply fallback: " + err);
+                speakLocal(repV, doneAll);
+                return;
+              }
+              playUrl(url, doneAll);
+            });
           } else {
-            doneAll();
+            if(AI.key && !AI.voice && !hintedVoice){
+              hintedVoice = true;
+              toast("اختار صوت نور من «عن نور» عشان تسمع الصوت الجديد");
+            }
+            speakLocal(repV, doneAll);
           }
           setTimeout(function(){
             if(corrV.length) faceCorrect(1500); else faceHappy(1800);
@@ -2872,7 +2958,7 @@ var FACES = window.NOOR_FACES || {};
         }
         var reply = String(out || "").trim();
         var enPart = reply, arPart = "";
-        var mAR = reply.match(/(?:^|\n)\s*AR\s*[:：]\s*([\s\S]+)$/i);
+        var mAR = reply.match(/(?:^|[\s\n])AR\s*[:：]\s*([\s\S]+)$/i);
         if(mAR){ arPart = mAR[1].trim(); enPart = reply.slice(0, mAR.index).trim(); }
         if(!arPart){
           /* no marker: split at the first Arabic letter */
@@ -2881,7 +2967,13 @@ var FACES = window.NOOR_FACES || {};
           else if(idxAr === 0){ arPart = reply; enPart = ""; }
         }
         if(!enPart && arPart){ enPart = arPart; arPart = ""; }
-        speakReply({en: enPart, ar: arPart, speak: enPart, ai: true});
+        if(arPart || !enPart){ speakReply({en: enPart, ar: arPart, speak: enPart, ai: true}); return; }
+        /* the model answered in English only: translate so the Arabic is always there */
+        aiTranslate(enPart, function(terr, tar){
+          if(!terr && tar){ speakReply({en: enPart, ar: tar, speak: enPart, ai: true}); return; }
+          /* no translation: fall back to the bank reply, which always carries both languages */
+          speakReply(bankReply);
+        });
       });
       return;
     }
@@ -2908,10 +3000,24 @@ var FACES = window.NOOR_FACES || {};
       setExpression(corr.length ? "correcting" : "smile");
       setTimeout(function(){
         var en = r.en || "", ar = r.ar || "";
-        if(!arVoice && ar) arVoice = pickArabicVoice();
-        if(en && ar && arVoice) say(en, function(){ sayArabic(ar); });
-        else if(en) say(en, function(){ if(ar) sayArabic(ar); });
-        else if(ar && arVoice) sayArabic(ar);
+        var full = en + (ar ? " " + ar : "");
+        if(AI.key && AI.voice && full){
+          ttsSay(full, AI.voice, function(err, url){
+            if(err || !url){
+              if(!arVoice && ar) arVoice = pickArabicVoice();
+              if(en && ar && arVoice) say(en, function(){ sayArabic(ar); });
+              else if(en) say(en, function(){ if(ar) sayArabic(ar); });
+              else if(ar && arVoice) sayArabic(ar);
+              return;
+            }
+            playUrl(url);
+          });
+        } else {
+          if(!arVoice && ar) arVoice = pickArabicVoice();
+          if(en && ar && arVoice) say(en, function(){ sayArabic(ar); });
+          else if(en) say(en, function(){ if(ar) sayArabic(ar); });
+          else if(ar && arVoice) sayArabic(ar);
+        }
         setTimeout(function(){ talkStatus("chat", "دوس واتكلم تاني"); setExpression("neutral"); }, 2800);
       }, 400);
     }
@@ -2919,7 +3025,11 @@ var FACES = window.NOOR_FACES || {};
     aiReply(clean, function(err, out){
       if(err){ var msg = aiErrorText(err); if(msg) toast(msg); showRep(rep); return; }
       var parsed = aiSplit(out);
-      showRep({en: parsed.en, ar: parsed.ar, ai: true});
+      if(parsed.ar || !parsed.en){ showRep({en: parsed.en, ar: parsed.ar, ai: true}); return; }
+      aiTranslate(parsed.en, function(terr, tar){
+        if(!terr && tar){ showRep({en: parsed.en, ar: tar, ai: true}); return; }
+        showRep(rep);
+      });
     });
   }
 
@@ -3058,4 +3168,4 @@ var FACES = window.NOOR_FACES || {};
 })();
 </script>
 </body>
-          </html>
+  </html>
