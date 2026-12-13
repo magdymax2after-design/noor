@@ -533,7 +533,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v131</div>
+  <div class="buildtag" id="buildTag">v133</div>
 </header>
 
 <main>
@@ -1167,9 +1167,9 @@ var FACES = window.NOOR_FACES || {};
   var NET_FIRST = false; /* the chosen voice failed: speak from the network instead of the phone */
   var TTS_LAST = "";   /* the exact reason the Gemini voice failed, shown in the label */
   var TTS_QUOTA = false; /* 429 seen: stop asking Google again this session */
-  var VOICE_SRC = VOICE_SRC_INIT || "net"; /* the natural network voice, stored in localStorage */
+  var VOICE_SRC = VOICE_SRC_INIT || "callirrhoe"; /* his own voice, stored in localStorage */
   function voiceName(src){
-    return ({edge: "سلمى", device: "الجهاز", gemini: "دافي", net: "طبيعي"})[src] || "";
+    return ({callirrhoe: "دافي", edge: "سلمى", device: "الجهاز", gemini: "دافي", net: "طبيعي"})[src] || "";
   }
   function voiceStatus(){
     var el = document.getElementById("voiceNow");
@@ -1241,8 +1241,11 @@ var FACES = window.NOOR_FACES || {};
     srcHead.textContent = "جرّب المصادر بنفسك — دوس «اسمع» واختار اللي يعجبك";
     box.appendChild(srcHead);
     var SOURCES = [
+      {id: "callirrhoe", name: "صوتي — دافي (سيرفر)", run: function(t, cb){
+        workerTts(t, function(err, url){ if(url) playUrl(url, null); cb(err); }, "callirrhoe");
+      }},
       {id: "net", name: "صوت من النت", run: function(t, cb){
-        gtSay(t, function(){ cb(null); }, function(reason){ cb(reason === "blocked" ? "محتاج لمسة على الشاشة (المتصفح منع التشغيل التلقائي)" : "الشبكة رفضت"); });
+        netSay(t, function(err, url){ if(url) playUrl(url, null); cb(err); });
       }},
       {id: "edge", name: "سلمى (مصرية)", run: function(t, cb){
         salmaSay(t, function(err, url){ if(url) playUrl(url, null); cb(err); });
@@ -1921,20 +1924,29 @@ var FACES = window.NOOR_FACES || {};
         return new Blob([b], {type: ct.split(";")[0].trim()});
       });
   }
-    function workerTts(text, cb){
-    var parts = fpSplit(text);
+    function workerTts(text, cb, forceVoice){
+    var parts = (forceVoice === "callirrhoe") ? [{lang: "ar", text: String(text)}] : fpSplit(text);
     if(parts.length > 4) parts = [{lang: /[\u0600-\u06FF]/.test(text) ? "ar" : "en", text: String(text)}];
-    var settled = false, timer = setTimeout(function(){ if(settled) return; settled = true; cb("worker timeout"); }, 8000);
+    var cap = (forceVoice === "callirrhoe") ? 12000 : 4000;
+    var settled = false, timer = setTimeout(function(){ if(settled) return; settled = true; cb("worker timeout"); }, cap);
     function fin(e, u){ if(settled) return; settled = true; clearTimeout(timer); cb(e, u); }
-    Promise.all(parts.map(function(p){ return workerOne(p.text, p.lang === "ar" ? WK_AR : WK_EN); })).then(function(blobs){
+    Promise.all(parts.map(function(p){ return workerOne(p.text, forceVoice || (p.lang === "ar" ? WK_AR : WK_EN)); })).then(function(blobs){
       var total = 0;
       for(var i = 0; i < blobs.length; i++) total += blobs[i].size;
       if(!total){ fin("worker empty"); return; }
-      diagLog("worker voice ok parts=" + blobs.length + " bytes=" + total);
+      diagLog("worker voice ok parts=" + blobs.length + " bytes=" + total + " type=" + (blobs[0].type || "?"));
       fin(null, URL.createObjectURL(new Blob(blobs, {type: blobs[0].type || "audio/mpeg"})));
     }).catch(function(e){ diagLog("worker voice failed: " + e); fin(String(e && e.message || e)); });
   }
-function gtCandidates(t, lang){
+  /* the network voice chain: the worker first, then google translate, all silent */
+  function netSay(text, cb){
+    workerTts(text, function(e, u){
+      if(!e && u){ cb(null, u, "net"); return; }
+      diagLog("worker unavailable, google translate voice next");
+      gtSay(text, function(){ cb(null, null, "net-done"); }, function(e2){ cb(e2 || "net", null, "net"); });
+    });
+  }
+  function gtCandidates(t, lang){
     var L = lang || FORCE_LANG || "ar";
     var e = encodeURIComponent(t);
     return [
@@ -2196,7 +2208,7 @@ function gtCandidates(t, lang){
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v131";
+  var BUILD = "v133";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
@@ -3315,13 +3327,17 @@ function gtCandidates(t, lang){
       });
       return;
     }
+    if(src === "callirrhoe"){
+      /* his own voice through the worker; one request for the whole reply, no splitting */
+      workerTts(text, function(e, u){
+        if(!e && u){ cb(null, u, "callirrhoe"); return; }
+        diagLog("callirrhoe unavailable: " + e);
+        netSay(text, cb);
+      }, "callirrhoe");
+      return;
+    }
     if(src === "net"){
-      /* the worker with Salma first, then Google Translate TTS, silently */
-      workerTts(text, function(ew, uw){
-        if(!ew && uw){ cb(null, uw, "net"); return; }
-        diagLog("worker unavailable, trying google translate voice");
-        gtSay(text, function(){ cb(null, null, "net-done"); }, function(e2){ cb(e2 || "net", null, "net"); });
-      });
+      netSay(text, cb);
       return;
     }
     if(src === "device"){ cb(null, null, "device"); return; }
@@ -3525,8 +3541,36 @@ function gtCandidates(t, lang){
   }
   window.__noorMode = function(t){ return detectLang(t); };
   window.__noorPromptAr = function(){ return AI_SYSTEM_AR; };
+  function brainReply(text, cb){
+    /* the worker does the thinking, so no key is needed on the phone */
+    var lang = FORCE_LANG || detectLang(text);
+    var sys = (lang === "en") ? AI_SYSTEM_EN : (lang === "ar" ? AI_SYSTEM_AR : AI_SYSTEM);
+    var settled = false, timer = setTimeout(function(){ if(settled) return; settled = true; cb("brain timeout"); }, 20000);
+    function fin(e, o){ if(settled) return; settled = true; clearTimeout(timer); cb(e, o); }
+    fetch("https://noor-tts.magdymax2after.workers.dev/chat", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({lang: lang, messages: [{role: "user", content: String(text)}], system: sys})
+    }).then(function(r){
+      if(!r.ok) throw new Error("brain http " + r.status);
+      return r.text();
+    }).then(function(raw){
+      var out = String(raw || "").trim();
+      try{ var d = JSON.parse(out); out = String(d.text || d.reply || d.content || d.output || d.message || "").trim(); }catch(e){}
+      if(!out){ fin("brain empty"); return; }
+      diagLog("brain ok via worker len=" + out.length);
+      fin(null, out);
+    }).catch(function(e){ diagLog("brain failed: " + e); fin(String(e && e.message || e)); });
+  }
   function aiReply(text, cb){
-    diagLog("lang=" + (FORCE_LANG || "auto") + " heard=" + detectLang(text));
+    brainReply(text, function(e1, out){
+      if(!e1 && out){ cb(null, out); return; }
+      diagLog("brain failed, trying the local key: " + e1);
+      aiReplyDirect(text, cb);
+    });
+  }
+  function aiReplyDirect(text, cb){
+      diagLog("lang=" + (FORCE_LANG || "auto") + " heard=" + detectLang(text));
     if(!AI.key){ cb("no key"); return; }
     if(!AI.model){
       /* the key is saved but the model was never found: look it up once, then retry */
@@ -3643,10 +3687,10 @@ function gtCandidates(t, lang){
     try{ v = localStorage.getItem("noor.voicesrc.v1") || ""; }catch(e){ return ""; }
     /* the phone speaks. cloud voices stay in the list for manual choice only. this runs once. */
     try{
-      if(v !== "net" && !localStorage.getItem("noor.voicesrc.mig.v5")){
-        localStorage.setItem("noor.voicesrc.mig.v5", "1");
-        localStorage.setItem("noor.voicesrc.v1", "net");
-        v = "net";
+      if(v !== "callirrhoe" && !localStorage.getItem("noor.voicesrc.mig.v6")){
+        localStorage.setItem("noor.voicesrc.mig.v6", "1");
+        localStorage.setItem("noor.voicesrc.v1", "callirrhoe");
+        v = "callirrhoe";
       }
     }catch(e){}
     return v;
@@ -4139,7 +4183,7 @@ var COURSE = [
       }
 
       var chatMode = detectLang(clean);
-      if(!clean || !AI.key){
+      if(!clean){
         var noKey = (chatMode === "ar") ? arabicNoKey(clean) : null;
         speakReply(noKey || {en: "", ar: "المحادثة بالعقل المباشر محتاجة مفتاح جوجل. سجّله من «عن نور» وبعدها هرد عليك من العقل، مش من رد محفوظ.", ai: false, arFirst: true});
         return;
@@ -4221,7 +4265,7 @@ var COURSE = [
       }, 400);
     }
     var typedMode = detectLang(clean);
-    if(!AI.key){
+    if(false){
       var noKey2 = (typedMode === "ar") ? arabicNoKey(clean) : null;
       showRep(noKey2 || {en: "", ar: "المحادثة بالعقل المباشر محتاجة مفتاح جوجل. سجّله من «عن نور» وبعدها هرد عليك من العقل، مش من رد محفوظ.", ai: false, arFirst: true});
       return;
