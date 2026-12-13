@@ -646,7 +646,7 @@ nav a.active svg{color:var(--red)}
 /* the bubbles sit on the portrait, not under it */
 #sc-home .hero #chatLog{
   position:absolute;left:10px;right:10px;top:auto;z-index:6;
-  bottom:192px;max-height:120px;
+  bottom:192px;max-height:176px;
   -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 12px);
   mask-image:linear-gradient(180deg,transparent 0,#000 12px);
   margin:0;padding:0 2px;min-height:0;
@@ -655,19 +655,25 @@ nav a.active svg{color:var(--red)}
 }
 #sc-home .hero #chatLog > :first-child{margin-top:auto}
 #sc-home .hero .msg{
-  max-width:70%;font-size:12px;line-height:1.4;padding:0;border:0;border-radius:0;
+  max-width:88%;font-size:12px;line-height:1.4;padding:0;border:0;border-radius:0;
   color:#fff;background:none;box-shadow:none;
   -webkit-backdrop-filter:none;backdrop-filter:none;
   text-shadow:0 1px 3px rgba(0,0,0,.8), 0 0 10px rgba(0,0,0,.45);
 }
+/* v149: the reply wraps instead of being cut. Three lines is the ceiling, and chatBubble()
+   shortens the text at a sentence end before it ever reaches that ceiling, so no "..." appears. */
 #sc-home .hero .msg .en{
-  font-size:12px;font-weight:700;color:#fff;
-  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  font-size:12px;font-weight:700;color:#fff;line-height:1.45;
+  white-space:normal;overflow-wrap:anywhere;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;
 }
 #sc-home .hero .msg .ar{
-  font-size:11px;color:rgba(255,255,255,.9);margin-top:2px;
-  display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;
+  font-size:11.5px;color:rgba(255,255,255,.92);margin-top:3px;line-height:1.5;
+  white-space:normal;overflow-wrap:anywhere;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;
 }
+#sc-home .hero .msg.long .en{font-size:11.5px}
+#sc-home .hero .msg.long .ar{font-size:11px}
 #sc-home .hero .msg.me{background:none;color:#fff}
 #sc-home .hero .msg.noor{background:none;color:#fff}
 /* v140: the coloured bubbles (Praktika-like), muted to sit with the orange/cream design */
@@ -712,7 +718,10 @@ nav a.active svg{color:var(--red)}
 }
 #sc-home .hero .talk .mic svg{width:38px;height:38px}
 #sc-home .hero .talk .mic::after{border-color:rgba(255,255,255,.55)}
-#sc-home .hero .talk .mic .lvl{left:20px;right:20px;bottom:13px;background:rgba(190,58,46,.14)}
+/* v149: at rest the mic is a bare circle. The level pill was sitting under it as an empty
+   white bar with a red dot; it now shows only while the mic is actually listening. */
+#sc-home .hero .talk .mic .lvl{display:none;left:20px;right:20px;bottom:13px;background:rgba(190,58,46,.14)}
+#sc-home .hero .talk .mic.listening .lvl{display:block}
 #sc-home .hero .talk .mic .lvl i{background:var(--red)}
 #sc-home .hero .talk .mic.hot{box-shadow:0 14px 34px rgba(190,58,46,.5), inset 0 -2px 0 rgba(0,0,0,.06)}
 #sc-home .hero .talk .recbar{order:2}
@@ -1107,7 +1116,7 @@ html:has(body.on-home){overflow:hidden}
     </div>
 
     <p class="hint">نور مساعدة للتعلم والتمرين. مش بديل عن مدرس بشري، ومفيش وعود بحفظ الإنجليزي في مدة معينة.</p>
-    <p class="hint" id="buildTag" style="text-align:center;opacity:.75">v148</p>
+    <p class="hint" id="buildTag" style="text-align:center;opacity:.75">v149</p>
 
     <details class="card aicard">
       <summary class="k" style="font-weight:800;cursor:pointer">إعدادات متقدمة — مفتاح جوجل (اختياري)</summary>
@@ -2625,7 +2634,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v148";
+  var BUILD = "v149";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
@@ -3275,9 +3284,22 @@ var FACES = window.NOOR_FACES || {};
     if(i < 0) return out;
     return out.slice(0, i) + '<span class="' + cls + '">' + out.slice(i, i + p.length) + '</span>' + out.slice(i + p.length);
   }
+  /* v149: never cut a reply with an ellipsis. If it will not fit the bubble, end it at the
+     last full sentence inside the limit; the bubble grows instead of the text being clipped. */
+  function trimReply(txt, max){
+    var s = String(txt || "").replace(/\s+/g, " ").trim();
+    if(s.length <= max) return s;
+    var cut = s.slice(0, max);
+    var m = cut.match(/^[\s\S]*[.!?؟۔](?=\s|$)/);
+    if(m && m[0].length >= max * 0.5) return m[0].trim();
+    var sp = cut.lastIndexOf(" ");
+    return (sp > max * 0.55 ? cut.slice(0, sp) : cut).trim();
+  }
   function chatBubble(m, meFix){
     var el = document.createElement("div");
     el.className = "msg " + (m.role === "me" ? "me" : "noor");
+    var dEn = trimReply(m.en, 140), dAr = trimReply(m.ar, 175);
+    if((dEn + " " + dAr).length > 95) el.className += " long";
     if(m.role === "me"){
       if(m.voice){
         if(!m.en){ var em = document.createElement("div"); em.className = "vempty"; em.textContent = "مسمعتش كلام في الدوسة دي"; el.appendChild(em); }
@@ -3303,7 +3325,7 @@ var FACES = window.NOOR_FACES || {};
         if(m.en){
           var tr = document.createElement("div");
           tr.className = "en"; tr.style.fontWeight = "600"; tr.style.fontSize = "13.5px"; tr.style.marginTop = "6px";
-          tr.textContent = m.en;
+          tr.textContent = dEn;
           el.appendChild(tr);
           var bd = document.createElement("span");
           bd.className = "badge-auto"; bd.textContent = "اتحوّل تلقائي";
@@ -3311,24 +3333,24 @@ var FACES = window.NOOR_FACES || {};
         }
         return el;
       }
-      el.innerHTML = markFix(m.en, meFix && meFix.said, "hl-bad");
+      el.innerHTML = markFix(dEn, meFix && meFix.said, "hl-bad");
       return el;
     }
     if(m.arFirst){
-      if(m.ar){ var ar0 = document.createElement("div"); ar0.className = "ar"; ar0.textContent = m.ar; el.appendChild(ar0); }
-      if(m.en){ var en0 = document.createElement("div"); en0.className = "en"; en0.style.marginTop = "6px"; en0.style.opacity = ".85"; en0.textContent = "مثال: " + m.en; el.appendChild(en0); }
+      if(dAr){ var ar0 = document.createElement("div"); ar0.className = "ar"; ar0.textContent = dAr; el.appendChild(ar0); }
+      if(dEn){ var en0 = document.createElement("div"); en0.className = "en"; en0.style.marginTop = "6px"; en0.style.opacity = ".85"; en0.textContent = "مثال: " + dEn; el.appendChild(en0); }
       return el;
     }
     var en = document.createElement("div");
-    en.className = "en"; en.innerHTML = markFix(m.en, m.fix && m.fix.right, "hl-good");
+    en.className = "en"; en.innerHTML = markFix(dEn, m.fix && m.fix.right, "hl-good");
     el.appendChild(en);
     var chips = document.createElement("div");
     chips.className = "chips";
     el.appendChild(chips);
     renderChips(chips, m.en);
-    if(m.ar){
+    if(dAr){
       var ar = document.createElement("div");
-      ar.className = "ar"; ar.textContent = m.ar;
+      ar.className = "ar"; ar.textContent = dAr;
       el.appendChild(ar);
     }
     if(m.fix){
