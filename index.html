@@ -637,6 +637,10 @@ body.on-home{padding-bottom:0}
   0%{transform:scale(1) translateY(0) rotate(0deg)}
   100%{transform:scale(1.012) translateY(-3px) rotate(.5deg)}
 }
+@keyframes noorTalk{
+  0%{transform:scale(1) translateY(0) rotate(0deg)}
+  100%{transform:scale(1.015) translateY(-5px) rotate(-.45deg)}
+}
 @keyframes hairSway{
   0%{transform:scale(1) translateX(0) rotate(-.8deg)}
   100%{transform:scale(1.02) translateX(2px) rotate(.9deg)}
@@ -644,6 +648,10 @@ body.on-home{padding-bottom:0}
 #sc-home .hero .face{
   animation:noorIdle 6s ease-in-out infinite alternate;
   will-change:transform;transform:translateZ(0);
+}
+#sc-home .hero .face img.base,#sc-home .hero .face .hair{
+  image-rendering:high-quality;
+  filter:contrast(1.02) saturate(1.03);
 }
 #sc-home .hero .face .hair{
   position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;
@@ -653,7 +661,9 @@ body.on-home{padding-bottom:0}
   animation:hairSway 7.5s ease-in-out infinite alternate;
   will-change:transform;transform:translateZ(0);
 }
+#sc-home .hero.talking .face{animation:noorTalk 2.1s ease-in-out infinite alternate}
 .calm #sc-home .hero .face,.calm #sc-home .hero .face .hair{animation:none}
+.calm #sc-home .hero.talking .face{animation:none}
 @media (prefers-reduced-motion:reduce){
   #sc-home .hero .face,#sc-home .hero .face .hair{animation:none}
 }
@@ -1862,6 +1872,8 @@ var FACES = window.NOOR_FACES || {};
 
   function faceIdle(){
     faceMode = "idle"; clearFaceTimer();
+    var hv = document.querySelector("#sc-home .hero");
+    if(hv) hv.classList.remove("talking");
     setExpression("neutral");
     scheduleBlink();
   }
@@ -1878,16 +1890,20 @@ var FACES = window.NOOR_FACES || {};
   function faceSpeaking(){
     faceMode = "speaking"; clearFaceTimer();
     setExpression("smile");
+    var hv = document.querySelector("#sc-home .hero");
+    if(hv) hv.classList.add("talking");
     startMouth();
   }
   function faceHappy(ms){
     faceMode = "happy"; clearFaceTimer();
+    var hv0 = document.querySelector("#sc-home .hero"); if(hv0) hv0.classList.remove("talking");
     setExpression("encouraging");
     stopMouth();
     faceTimer = setTimeout(function(){ faceIdle(); }, ms || 2000);
   }
   function faceCorrect(ms){
     faceMode = "correcting"; clearFaceTimer();
+    var hv1 = document.querySelector("#sc-home .hero"); if(hv1) hv1.classList.remove("talking");
     setExpression("correcting");
     stopMouth();
     faceTimer = setTimeout(function(){ faceIdle(); }, ms || 1600);
@@ -1936,9 +1952,30 @@ var FACES = window.NOOR_FACES || {};
     faceMouth.src = f[state];
     faceMouth.style.visibility = "visible";
   }
-  function stopMouth(){ if(mouthTimer){ clearInterval(mouthTimer); mouthTimer = null; } setMouth("closed"); }
+  function stopMouth(){ if(mouthTimer){ clearInterval(mouthTimer); mouthTimer = null; } stopMouthAnalyser(); setMouth("closed"); }
+  /* v140: while the reply audio plays, the mouth follows the actual level, not a blind timer */
+  var mouthAnalyserTimer = null;
+  function mouthFromLevel(rms){
+    var st = (rms < 0.015) ? "closed" : (rms < 0.07 ? "mid" : "open");
+    if(st !== mouthState) setMouth(st);
+  }
+  function startMouthAnalyser(analyser){
+    stopMouthAnalyser();
+    if(mouthTimer){ clearInterval(mouthTimer); mouthTimer = null; }
+    var data = new Uint8Array(analyser.fftSize || 256);
+    mouthAnalyserTimer = setInterval(function(){
+      try{ analyser.getByteTimeDomainData(data); }catch(e){ return; }
+      var sum = 0;
+      for(var i = 0; i < data.length; i++){ var v = (data[i] - 128) / 128; sum += v * v; }
+      mouthFromLevel(Math.sqrt(sum / data.length));
+    }, 50);
+  }
+  function stopMouthAnalyser(){
+    if(mouthAnalyserTimer){ clearInterval(mouthAnalyserTimer); mouthAnalyserTimer = null; }
+  }
   function startMouth(){
     if(mouthTimer) return;
+    if(mouthAnalyserTimer) return;
     var seq = ["mid", "open", "mid", "closed"];
     var step = 0;
     mouthTimer = setInterval(function(){
@@ -3600,9 +3637,16 @@ var FACES = window.NOOR_FACES || {};
     }).then(function(buf){
       var src = c.createBufferSource();
       src.buffer = buf;
-      src.connect(c.destination);
-      src.onended = fin;
+      var an = null;
+      try{
+        an = c.createAnalyser();
+        an.fftSize = 256;
+        src.connect(an);
+        an.connect(c.destination);
+      }catch(e){ an = null; src.connect(c.destination); }
+      src.onended = function(){ stopMouthAnalyser(); fin(); };
       src.start(0);
+      if(an) startMouthAnalyser(an);
       window.__noorSrc = src;
       setTimeout(fin, Math.round((buf.duration || 4) * 1000) + 1500);
     }).catch(function(){ fin(); });
