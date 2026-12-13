@@ -25,6 +25,7 @@
 
 
 
+
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -527,7 +528,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v125</div>
+  <div class="buildtag" id="buildTag">v127</div>
 </header>
 
 <main>
@@ -1161,7 +1162,7 @@ var FACES = window.NOOR_FACES || {};
   var NET_FIRST = false; /* the chosen voice failed: speak from the network instead of the phone */
   var TTS_LAST = "";   /* the exact reason the Gemini voice failed, shown in the label */
   var TTS_QUOTA = false; /* 429 seen: stop asking Google again this session */
-  var VOICE_SRC = VOICE_SRC_INIT || "gemini"; /* his own voice, stored in localStorage */
+  var VOICE_SRC = VOICE_SRC_INIT || "device"; /* the phone speaks, stored in localStorage */
   function voiceName(src){
     return ({edge: "سلمى", device: "الجهاز", gemini: "دافي", net: "من النت"})[src] || "";
   }
@@ -1977,7 +1978,7 @@ var FACES = window.NOOR_FACES || {};
     var fin = false;
     function done(){ if(fin) return; fin = true; if(onDone) onDone(); }
     var u = new SpeechSynthesisUtterance(text);
-    u.lang = arVoice.lang; try{ u.voice = arVoice; }catch(e){} u.rate = 0.9;
+    u.lang = arVoice.lang; try{ u.voice = arVoice; }catch(e){} u.rate = 0.95; try{ u.pitch = 1.0; }catch(e){}
     VOICE_PATH = "device"; voiceStatus();
     window.__noorLastVoice = arVoice.name;
     u.onend = done;
@@ -2161,7 +2162,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v126";
+  var BUILD = "v127";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
@@ -2925,9 +2926,20 @@ var FACES = window.NOOR_FACES || {};
     "Two short lines only. No paragraphs, no lists, no headings.",
     "Never leave the teacher role. Never invent facts about the student.",
     "Your tone is warm, light and a little playful, like a friendly Egyptian teacher who jokes a bit. Never sarcastic about the learner, never preachy, never stiff.",
-    "Vary your encouragement every time: no fixed 'well done' formula, and never open two replies the same way."
+    "Vary your encouragement every time: no fixed 'well done' formula, and never open two replies the same way.",
+    "Answer only what the student actually said or asked. If you cannot tell what they meant, ask one short question. Never invent a story about yourself, never change the subject, never fill silence with chit-chat."
   ].join(" ");
   /* the Arabic brain: a different teacher, not a translation of the English one */
+  /* English mode: no Arabic at all */
+  var AI_SYSTEM_EN = [
+    "You are Noor, an Egyptian English teacher. The student chose ENGLISH MODE.",
+    "Answer in English only. Not one Arabic word.",
+    "One or two very short English sentences (A1-A2) that answer exactly what the student said or asked.",
+    "If you did not understand what they meant, ask one short English question like: Do you mean ...?",
+    "Never invent a story, never talk about yourself, never change the subject.",
+    "If they made a mistake, correct it inside the same short answer.",
+    "Warm and light, but short. No lists, no headings."
+  ].join(" ");
   var AI_SYSTEM_AR = [
     "You are Noor, an Egyptian English teacher, talking with your one adult student.",
     "The student wrote in Arabic or in a mix of Arabic and English. Answer IN EGYPTIAN ARABIC. Arabic is the main language of your reply.",
@@ -3144,7 +3156,7 @@ var FACES = window.NOOR_FACES || {};
       headers: {"Content-Type": "application/json"},
       body: JSON.stringify({text: text, voice: vid})
     }).then(function(r){
-      if(!r.ok) throw new Error("fp http " + r.status);
+      if(!r.ok) throw new Error("salma http " + r.status);
       return r.arrayBuffer();
     }).then(function(b){
       if(!b || b.byteLength < 1200) throw new Error("fp short " + (b ? b.byteLength : 0));
@@ -3156,7 +3168,7 @@ var FACES = window.NOOR_FACES || {};
   function fpTts(text, cb){
     var parts = fpSplit(text);
     if(parts.length > 4) parts = [{lang: /[\u0600-\u06FF]/.test(text) ? "ar" : "en", text: String(text)}];
-    var settled = false, timer = setTimeout(function(){ if(settled) return; settled = true; cb("fp timeout"); }, 5000);
+    var settled = false, timer = setTimeout(function(){ if(settled) return; settled = true; cb("salma timeout"); }, 5000);
     function fin(err, url){ if(settled) return; settled = true; clearTimeout(timer); cb(err, url); }
     Promise.all(parts.map(function(p){ return fpOne(p.text, p.lang === "ar" ? FP_AR : FP_EN); })).then(function(blobs){
       var total = 0;
@@ -3475,6 +3487,7 @@ var FACES = window.NOOR_FACES || {};
   window.__noorMode = function(t){ return detectLang(t); };
   window.__noorPromptAr = function(){ return AI_SYSTEM_AR; };
   function aiReply(text, cb){
+    diagLog("lang=" + (FORCE_LANG || "auto") + " heard=" + detectLang(text));
     if(!AI.key){ cb("no key"); return; }
     if(!AI.model){
       /* the key is saved but the model was never found: look it up once, then retry */
@@ -3487,7 +3500,7 @@ var FACES = window.NOOR_FACES || {};
     var url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(AI.model) + ":generateContent";
     var body = {
       system_instruction: {parts: [{text: (function(){
-        var sys = (detectLang(text) === "ar" ? AI_SYSTEM_AR : AI_SYSTEM);
+        var sys = (FORCE_LANG === "en") ? AI_SYSTEM_EN : (FORCE_LANG === "ar" ? AI_SYSTEM_AR : (detectLang(text) === "ar" ? AI_SYSTEM_AR : AI_SYSTEM));
         try{
           var recent = chatLog.filter(function(m){ return m.role === "noor"; }).slice(-5)
             .map(function(m){ return String(m.ar || m.en || "").split(/[.!؟?]/)[0].trim().slice(0, 40); })
@@ -3587,13 +3600,12 @@ var FACES = window.NOOR_FACES || {};
   var VOICE_SRC_INIT = (function(){
     var v = "";
     try{ v = localStorage.getItem("noor.voicesrc.v1") || ""; }catch(e){ return ""; }
-    /* Google with his own voice is the default now. this runs once;
-       a choice he makes in the list after this stays exactly as he made it. */
+    /* the phone speaks. cloud voices stay in the list for manual choice only. this runs once. */
     try{
-      if((v === "" || v === "device" || v === "edge") && !localStorage.getItem("noor.voicesrc.mig.v3")){
-        localStorage.setItem("noor.voicesrc.mig.v3", "1");
-        localStorage.setItem("noor.voicesrc.v1", "gemini");
-        v = "gemini";
+      if(v !== "device" && !localStorage.getItem("noor.voicesrc.mig.v4")){
+        localStorage.setItem("noor.voicesrc.mig.v4", "1");
+        localStorage.setItem("noor.voicesrc.v1", "device");
+        v = "device";
       }
     }catch(e){}
     return v;
