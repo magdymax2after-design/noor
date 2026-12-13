@@ -387,6 +387,7 @@ nav a.active svg{color:var(--red)}
     <div class="hero">
       <div class="face" id="face">
         <img class="base" id="faceBase" src="" alt="نور، مدرّسة الإنجليزي">
+        <img class="base" id="faceBase2" src="" alt="" aria-hidden="true" style="opacity:0">
         <img class="patch" id="faceMouth" alt="" aria-hidden="true" style="visibility:hidden">
         <img class="patch" id="faceBlink" alt="" aria-hidden="true" style="visibility:hidden">
       </div>
@@ -902,6 +903,56 @@ var FACES = window.NOOR_FACES || {};
   }
 
   function faceSet(name){ return FACES[name] || FACES.neutral; }
+  var faceBase2 = $("faceBase2"), baseFront = null;
+
+  function swapBase(src){
+    if(!faceBase2){ faceBase.src = src; return; }
+    var incoming = (faceBase.style.opacity === "0") ? faceBase : faceBase2;
+    var outgoing = (incoming === faceBase) ? faceBase2 : faceBase;
+    if(incoming.src === src && incoming.style.opacity === "1") return;
+    incoming.src = src;
+    incoming.style.opacity = "1";
+    outgoing.style.opacity = "0";
+    baseFront = incoming;
+  }
+
+  /* expression + mouth state machine */
+  var faceMode = "idle", faceTimer = null;
+  function clearFaceTimer(){ if(faceTimer){ clearTimeout(faceTimer); faceTimer = null; } }
+
+  function faceIdle(){
+    faceMode = "idle"; clearFaceTimer();
+    setExpression("neutral");
+    scheduleBlink();
+  }
+  function faceListening(){
+    faceMode = "listening"; clearFaceTimer();
+    setExpression("asking");
+    stopMouth();
+  }
+  function faceThinking(){
+    faceMode = "thinking"; clearFaceTimer();
+    setExpression("thinking");
+    stopMouth();
+  }
+  function faceSpeaking(){
+    faceMode = "speaking"; clearFaceTimer();
+    setExpression("smile");
+    startMouth();
+  }
+  function faceHappy(ms){
+    faceMode = "happy"; clearFaceTimer();
+    setExpression("encouraging");
+    stopMouth();
+    faceTimer = setTimeout(function(){ faceIdle(); }, ms || 2000);
+  }
+  function faceCorrect(ms){
+    faceMode = "correcting"; clearFaceTimer();
+    setExpression("correcting");
+    stopMouth();
+    faceTimer = setTimeout(function(){ faceIdle(); }, ms || 1600);
+  }
+
   var FACE_SRC={thinking:"faces-b.js",correcting:"faces-b.js",encouraging:"faces-c.js",asking:"faces-c.js"};
   var FACE_LOADING={};
   function loadFace(name,cb){
@@ -915,8 +966,9 @@ var FACES = window.NOOR_FACES || {};
     if(!FACES[name] && FACE_SRC[name]){ loadFace(name, function(){ setExpression(name); }); return; }
     expression = FACES[name] ? name : "neutral";
     var f = faceSet(expression);
-    faceBase.src = f.closed;
-    place(faceMouth, f.mouth || MOUTH_RECT); place(faceBlink, f.eyes || EYES_RECT);
+    swapBase(f.closed);
+    place(faceMouth, f.mouth || MOUTH_RECT);
+    place(faceBlink, f.eyes || EYES_RECT);
     faceMouth.style.visibility = "hidden";
     faceBlink.style.visibility = "hidden";
     mouthState = "closed";
@@ -931,11 +983,12 @@ var FACES = window.NOOR_FACES || {};
   function stopMouth(){ if(mouthTimer){ clearInterval(mouthTimer); mouthTimer = null; } setMouth("closed"); }
   function startMouth(){
     if(mouthTimer) return;
-    var seq = ["closed","mid","open","mid","closed","mid","open"];
+    var seq = ["mid", "open", "mid", "closed"];
+    var step = 0;
     mouthTimer = setInterval(function(){
-      mouthStep = (mouthStep + 1 + Math.floor(Math.random()*2)) % seq.length;
-      setMouth(seq[mouthStep]);
-    }, 95);
+      step = (step + 1) % seq.length;
+      setMouth(seq[step]);
+    }, 90 + Math.floor(Math.random() * 30));
   }
   function blinkOnce(){
     var f = faceSet(expression);
@@ -946,10 +999,10 @@ var FACES = window.NOOR_FACES || {};
   }
   function scheduleBlink(){
     blinkTimer = setTimeout(function(){
-      blinkOnce();
+      if(faceMode !== "speaking") blinkOnce();
       if(Math.random() < 0.25) setTimeout(blinkOnce, 320);
       scheduleBlink();
-    }, 3000 + Math.random()*2000);
+    }, 3000 + Math.random()*3000);
   }
 
   /* ---------- speech ---------- */
@@ -989,9 +1042,9 @@ var FACES = window.NOOR_FACES || {};
       toast("مفيش صوت إنجليزي على الجهاز. نزّل حزمة اللغة الإنجليزية من إعدادات الصوت.");
       diagLog("tts: no english voice");
     }
-    u.onstart = function(){ talking = true; startMouth(); };
+    u.onstart = function(){ talking = true; if(faceMode !== "speaking") faceSpeaking(); else startMouth(); };
     u.onboundary = function(){ if(talking){ setMouth(mouthState === "open" ? "mid" : "open"); } };
-    u.onend = function(){ talking = false; stopMouth(); };
+    u.onend = function(){ talking = false; stopMouth(); if(faceMode === "speaking") faceHappy(1600); };
     u.onerror = function(){ talking = false; stopMouth(); };
     window.speechSynthesis.cancel();
     try{ window.speechSynthesis.speak(u); }catch(e){ diagLog("tts speak throw: " + e.name); }
@@ -1722,7 +1775,7 @@ var FACES = window.NOOR_FACES || {};
     homeBusy = true; homeTxt = "";
     homeState("بتسجل… دوس تاني عشان تبعت");
     homeStopUI(true);
-    setExpression("asking");
+    faceListening();
 
     // 1) always record the voice note (MediaRecorder) so the chat never depends on recognition
     if(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder){
@@ -1805,12 +1858,20 @@ var FACES = window.NOOR_FACES || {};
                 : (corrV.length ? pickFrom(REPLIES.fix) : pickReply(clean));
       chatLog.push({role: "noor", en: repV.en, ar: repV.ar, fix: fixV, ts: Date.now()});
       saveChat(); renderChat();
-      homeState("نور بترد…");
-      setExpression(corrV.length ? "correcting" : "smile");
+      homeState("بتفكر…");
+      faceThinking();
       setTimeout(function(){
-        say(repV.en);
-        setTimeout(function(){ homeState("دوس واتكلم مع نور"); setExpression("neutral"); }, 2800);
-      }, 350);
+        if(corrV.length){ faceCorrect(900); }
+        homeState("نور بترد…");
+        setTimeout(function(){
+          faceSpeaking();
+          say(repV.en);
+          setTimeout(function(){
+            homeState("دوس واتكلم مع نور");
+            if(corrV.length) faceCorrect(1500); else faceHappy(1800);
+          }, 2600);
+        }, corrV.length ? 900 : 300);
+      }, 700);
       return;
     }
     if(!clean) return;
@@ -1919,6 +1980,21 @@ var FACES = window.NOOR_FACES || {};
   if("scrollRestoration" in history) history.scrollRestoration = "manual";
 
   /* ---------- preload every face frame ---------- */
+  (function preloadAllBundles(){
+    ["faces-b.js", "faces-c.js"].forEach(function(src){
+      var sc = document.createElement("script");
+      sc.src = src;
+      sc.onload = function(){
+        Object.keys(FACES).forEach(function(k){
+          ["closed", "mid", "open", "blink"].forEach(function(st){
+            if(FACES[k] && FACES[k][st]){ var im = new Image(); im.src = FACES[k][st]; }
+          });
+        });
+      };
+      document.head.appendChild(sc);
+    });
+  })();
+
   (function preload(){
     Object.keys(FACES).forEach(function(k){
       if(!FACES[k]) return;
