@@ -6,6 +6,7 @@
 
 
 
+
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -505,7 +506,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v107</div>
+  <div class="buildtag" id="buildTag">v108</div>
 </header>
 
 <main>
@@ -1141,7 +1142,7 @@ var FACES = window.NOOR_FACES || {};
     var who;
     if(VOICE_PATH === "gemini"){ who = "صوت العقل · نور (" + (AI.voice || "Leda") + ")"; }
     else if(VOICE_PATH === "net"){ who = TTS_LAST ? ("صوت من النت — صوت العقل مش راضي (" + TTS_LAST + ")") : "صوت من النت (MP3)"; }
-    else if(VOICE_PATH === "device"){ who = "صوت الجهاز"; }
+    else if(VOICE_PATH === "device"){ who = TTS_LAST ? ("صوت الجهاز — صوت العقل مش راضي (" + TTS_LAST + ")") : "صوت الجهاز"; }
     else if(VOICE_PATH === "none"){ who = "الصوت مش شغال — دوس «اسمع» تحت الرد"; }
     else if(AI.voice && AI.key){ who = "جاهز · نور (" + AI.voice + ") · جوجل"; }
     else { who = "لسه مسمعتش حاجة"; }
@@ -2039,7 +2040,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v107";
+  var BUILD = "v108";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
