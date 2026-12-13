@@ -1107,7 +1107,7 @@ html:has(body.on-home){overflow:hidden}
     </div>
 
     <p class="hint">نور مساعدة للتعلم والتمرين. مش بديل عن مدرس بشري، ومفيش وعود بحفظ الإنجليزي في مدة معينة.</p>
-    <p class="hint" id="buildTag" style="text-align:center;opacity:.75">v147</p>
+    <p class="hint" id="buildTag" style="text-align:center;opacity:.75">v148</p>
 
     <details class="card aicard">
       <summary class="k" style="font-weight:800;cursor:pointer">إعدادات متقدمة — مفتاح جوجل (اختياري)</summary>
@@ -2625,7 +2625,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v147";
+  var BUILD = "v148";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
@@ -4569,6 +4569,7 @@ var COURSE = [
           ev.stopImmediatePropagation();
           homeBusy = true; homeTxt = ""; srRetries = 0;
           convo.turnStart = Date.now();          /* v147: every turn starts its clock at 0:00 */
+          asrRecStart();                         /* v148: record in parallel for the /asr fallback */
           armTurnWatch();
           homeState("بتسمعك… اتكلم"); faceListening();
           if(!nativeStart(recLang)){ diagLog("native start failed for " + id); }
@@ -4621,6 +4622,7 @@ var COURSE = [
     if(homeBusy) return;
     homeBusy = true; homeTxt = ""; srRetries = 0;
     convo.turnStart = Date.now();
+    asrRecStart();
     armTurnWatch();
     homeState(auto ? "بتسمعك… اتكلم" : "بتسمعك… اتكلم");
     homeStopUI(true);
@@ -4633,6 +4635,74 @@ var COURSE = [
     startSR();
   }
 
+  /* ---------- v148: a parallel recorder, so a dead recognizer still has audio to send ----------
+     MediaRecorder starts with the same press as the recognizer and keeps the bytes. If no final
+     text arrives in time, the blob goes to the worker's /asr (raw bytes in the body, lang in the
+     query string) and whatever it hears becomes the turn. */
+  var ASR_URL = "https://noor-tts.magdymax2after.workers.dev/asr";
+  var asrRec = null, asrChunks = [], asrStream = null;
+  function asrRecStart(){
+    asrRecStop();
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) return;
+    navigator.mediaDevices.getUserMedia({audio: true}).then(function(stream){
+      if(!homeBusy){ try{ stream.getTracks().forEach(function(t){ t.stop(); }); }catch(e){} return; }
+      asrStream = stream; asrChunks = [];
+      try{
+        asrRec = new MediaRecorder(stream);
+        asrRec.ondataavailable = function(e){ if(e.data && e.data.size) asrChunks.push(e.data); };
+        asrRec.start(250);
+        diagLog("asr rec start");
+      }catch(e){ asrRec = null; diagLog("asr rec throw: " + e.name); }
+    }).catch(function(e){ diagLog("asr rec denied: " + (e && e.name)); });
+  }
+  function asrRecStop(cb){
+    var rec = asrRec; asrRec = null;
+    function done(){
+      try{ if(asrStream) asrStream.getTracks().forEach(function(t){ t.stop(); }); }catch(e){}
+      asrStream = null;
+      var blob = asrChunks.length ? new Blob(asrChunks, {type: asrChunks[0].type || "audio/webm"}) : null;
+      asrChunks = [];
+      if(cb) cb(blob);
+    }
+    if(rec && rec.state !== "inactive"){
+      rec.onstop = done;
+      try{ rec.stop(); }catch(e){ done(); }
+    } else done();
+  }
+  function asrSend(blob, cb){
+    var done = false;
+    function fin(t, r){ if(done) return; done = true; cb(String(t || ""), String(r || "")); }
+    setTimeout(function(){ fin("", "timeout"); }, 20000);
+    if(!blob || !blob.size){ fin("", "empty"); return; }
+    var lang = /^ar/i.test(String(recLang || "")) ? "ar" : "en";
+    fetch(ASR_URL + "?lang=" + lang, {
+      method: "POST",
+      headers: {"content-type": blob.type || "audio/webm"},
+      body: blob                       /* raw bytes: the worker decodes the body, not JSON */
+    }).then(function(r){ return r.json(); }).then(function(d){
+      diagLog("asr " + (d && d.reason) + " len=" + ((d && d.text) || "").length);
+      fin((d && d.text) || "", (d && d.reason) || "");
+    }).catch(function(e){ diagLog("asr net: " + (e && e.name)); fin("", "net"); });
+  }
+  /* no final answer in time: take what the recognizer had, else ask /asr for the audio */
+  function fallbackAsr(){
+    if(!homeBusy) return;
+    var partial = String(homeTxt || "").trim();
+    homeBusy = false;
+    clearTurnWatch();
+    homeStopUI(false);
+    showRecBar(false);
+    try{ if(homeSR) homeSR.stop(); }catch(e){}
+    try{ if(window.NativeASR && window.NativeASR.stop) window.NativeASR.stop(); }catch(e){}
+    homeSR = null;
+    asrRecStop(function(blob){
+      if(partial){ handleChatHeard(partial, {dur: 0, ts: Date.now(), hasAudio: false}); return; }
+      homeState("بسمع اللي قلته تاني…");
+      asrSend(blob, function(text, reason){
+        handleChatHeard(text, {dur: 0, ts: Date.now(), hasAudio: false});
+      });
+    });
+  }
   /* v147: a turn that never hears a final answer must not hang on the bar.
      Eight seconds after the press we close it ourselves and say what we have. */
   var TURN_CAP_MS = 8000, turnWatch = null;
@@ -4643,12 +4713,13 @@ var COURSE = [
       turnWatch = null;
       if(!homeBusy) return;
       diagLog("turn cap " + TURN_CAP_MS + "ms reached");
-      endTurn();
+      fallbackAsr();
     }, TURN_CAP_MS);
   }
   function endTurn(){
     if(!homeBusy) return;
     clearTurnWatch();
+    asrRecStop();                 /* v148: the turn has its text, the spare audio is not needed */
     homeBusy = false;
     homeStopUI(false);
     showRecBar(false);
