@@ -389,6 +389,7 @@ main{padding:14px 14px 6px;max-width:480px;margin:0 auto}
 }
 .sentence-ar{font-size:15px;color:var(--muted);margin-bottom:14px}
 .chip{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:var(--red-d);background:var(--red-soft);border:1px solid #F3D4CC;padding:3px 9px;border-radius:999px}
+  .keybanner{background:#BE3A2E;color:#fff;font-weight:800;font-size:14px;padding:12px 14px;border-radius:14px;margin:0 0 12px;cursor:pointer;text-align:center}
 .btn{
   display:flex;align-items:center;justify-content:center;gap:8px;width:100%;
   border:0;border-radius:14px;padding:14px;font-size:15.5px;font-weight:700;cursor:pointer;
@@ -497,7 +498,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v99</div>
+  <div class="buildtag" id="buildTag">v100</div>
 </header>
 
 <main>
@@ -789,6 +790,7 @@ nav a.active svg{color:var(--red)}
 
   <!-- ================= ABOUT ================= -->
   <section class="screen" data-screen="about" id="sc-about">
+    <div id="aiNoKeyBanner" class="keybanner">مفيش مفتاح — نور هترد من غير عقل. الصق المفتاح هنا</div>
     <div class="about-head">
       <img data-face="1" alt="نور">
       <h2>نور</h2>
@@ -817,7 +819,11 @@ nav a.active svg{color:var(--red)}
     <div class="card aicard">
       <div class="k" style="font-weight:800">مفتاح نور الذكي (Gemini)</div>
       <p class="hint">المفتاح بيتخزن على جهازك بس — مش بيتبعت لأي حد غير جوجل، ومش موجود في كود الموقع.</p>
-      <input class="aiinput" id="aiKeyInput" type="password" dir="ltr" placeholder="الصق مفتاح جوجل هنا" autocomplete="off">
+      <input class="aiinput" id="aiKeyInput" type="text" dir="ltr" placeholder="الصق مفتاح جوجل هنا" autocomplete="off" spellcheck="false">
+      <div class="airow">
+        <button class="btn ghost" id="aiEye" type="button">إخفاء</button>
+        <button class="btn ghost" id="aiCopy" type="button">انسخ المفتاح</button>
+      </div>
       <div class="airow">
         <button class="btn" id="aiSave" type="button">احفظ المفتاح</button>
         <button class="btn ghost" id="aiClear" type="button">امسح المفتاح</button>
@@ -1287,6 +1293,52 @@ var FACES = window.NOOR_FACES || {};
     setTimeout(function(){ toast("لو الإعدادات مفتحتش، اتبع الخطوات اللي فوق"); }, 900);
   });
 
+  /* key field: visible, copyable, and a clear banner when there is no key */
+  (function(){
+    var inp = document.getElementById("aiKeyInput");
+    var eye = document.getElementById("aiEye");
+    var cp = document.getElementById("aiCopy");
+    var ban = document.getElementById("aiNoKeyBanner");
+    if(eye) eye.addEventListener("click", function(){
+      if(!inp) return;
+      var wasHidden = inp.type === "password";
+      inp.type = wasHidden ? "text" : "password";
+      eye.textContent = wasHidden ? "إخفاء" : "إظهار";
+    });
+    function flash(msg){
+      if(!cp) return;
+      cp.textContent = msg;
+      setTimeout(function(){ cp.textContent = "انسخ المفتاح"; }, 3000);
+    }
+    function copyFallback(){
+      if(!inp) return false;
+      try{
+        inp.focus(); inp.select();
+        try{ inp.setSelectionRange(0, 99999); }catch(e){}
+        if(document.execCommand("copy")){ flash("اتنسخ ✓"); return true; }
+      }catch(e){}
+      return false;
+    }
+    if(cp) cp.addEventListener("click", function(){
+      var val = inp ? String(inp.value || "").trim() : "";
+      if(!val){ toast("الخانة فاضية — الصق المفتاح الأول"); return; }
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(val).then(function(){ flash("اتنسخ ✓"); }, function(){
+          if(!copyFallback()) flash("المفتاح متحدد — اضغط نسخ من القائمة");
+        });
+      } else if(!copyFallback()){
+        flash("المفتاح متحدد — اضغط نسخ من القائمة");
+      }
+    });
+    if(ban) ban.addEventListener("click", function(){
+      if(inp){ try{ inp.scrollIntoView({behavior: "smooth", block: "center"}); }catch(e){} inp.focus(); }
+    });
+    window.__noorKeyBanner = function(){
+      if(!ban) return;
+      ban.style.display = (window.AI && AI.key) ? "none" : "block";
+    };
+    setTimeout(function(){ if(window.__noorKeyBanner) window.__noorKeyBanner(); }, 400);
+  })();
   var _aiSave = document.getElementById("aiSave");
   if(_aiSave) _aiSave.addEventListener("click", function(){
     var el = document.getElementById("aiKeyInput");
@@ -1945,7 +1997,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v99";
+  var BUILD = "v100";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
@@ -2743,9 +2795,10 @@ var FACES = window.NOOR_FACES || {};
   function aiPaint(){
     var st = document.getElementById("aiStatus");
     if(!st) return;
-    if(!AI.key){ st.textContent = "مفيش مفتاح — نور بترد من البنك الجاهز."; st.className = "aistatus off"; return; }
+    if(!AI.key){ st.textContent = "مفيش مفتاح — المحادثة محتاجة مفتاح."; st.className = "aistatus off"; if(window.__noorKeyBanner) window.__noorKeyBanner(); return; }
     st.textContent = "المفتاح متسجل" + (AI.model ? " · الموديل: " + AI.model : " · لسه بيجيب الموديل");
     st.className = "aistatus on";
+    if(window.__noorKeyBanner) window.__noorKeyBanner();
   }
   function aiDiscover(cb){
     if(!AI.key){ cb("no key"); return; }
