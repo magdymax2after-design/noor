@@ -497,7 +497,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v93</div>
+  <div class="buildtag" id="buildTag">v94</div>
 </header>
 
 <main>
@@ -1941,7 +1941,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v93";
+  var BUILD = "v94";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
@@ -2612,6 +2612,11 @@ var FACES = window.NOOR_FACES || {};
       el.textContent = m.en;
       return el;
     }
+    if(m.arFirst){
+      if(m.ar){ var ar0 = document.createElement("div"); ar0.className = "ar"; ar0.textContent = m.ar; el.appendChild(ar0); }
+      if(m.en){ var en0 = document.createElement("div"); en0.className = "en"; en0.style.marginTop = "6px"; en0.style.opacity = ".85"; en0.textContent = "مثال: " + m.en; el.appendChild(en0); }
+      return el;
+    }
     var en = document.createElement("div");
     en.className = "en"; en.textContent = m.en;
     el.appendChild(en);
@@ -2696,6 +2701,16 @@ var FACES = window.NOOR_FACES || {};
     "If the student wrote English, line 1 corrects or answers in English and line 2 translates it.",
     "Two short lines only. No paragraphs, no lists, no headings.",
     "Never leave the teacher role. Never invent facts about the student."
+  ].join(" ");
+  /* the Arabic brain: a different teacher, not a translation of the English one */
+  var AI_SYSTEM_AR = [
+    "You are Noor, an Egyptian English teacher, talking with your one adult student.",
+    "The student wrote in Arabic or in a mix of Arabic and English. Answer IN EGYPTIAN ARABIC. Arabic is the main language of your reply.",
+    "If the student ASKED A QUESTION (the meaning of a word, a grammar rule, the difference between two things, how to say something in English), ANSWER THAT QUESTION DIRECTLY in 2 or 3 short Egyptian sentences, then give ONE short English example sentence.",
+    "Never answer a question with a generic chat reply. Never use a template. Vary your words every time.",
+    "Write clean, understandable Egyptian Arabic. Never write Arabic letters as a phonetic spelling of an English word, and never produce broken words.",
+    "Format: the first line starts with AR: and holds the Egyptian Arabic answer. The second line starts with EN: and holds one short correct English sentence (A1-A2) when an example helps.",
+    "Two or three lines total. No lists, no headings, no transliteration."
   ].join(" ");
 
   function aiLoad(){
@@ -2938,6 +2953,38 @@ var FACES = window.NOOR_FACES || {};
     }catch(e){ if(onDone) onDone(); }
   }
 
+  function aiSplitAr(reply){
+    var s = String(reply || "").trim();
+    var ar = "", en = "";
+    var mAr = s.match(/AR\s*[:\uFF1A]\s*([\s\S]*?)(?:\n\s*EN\s*[:\uFF1A]|$)/i);
+    var mEn = s.match(/EN\s*[:\uFF1A]\s*([\s\S]*)$/i);
+    if(mAr) ar = mAr[1].trim();
+    if(mEn) en = mEn[1].trim();
+    if(!ar){
+      var idx = s.search(/[\u0600-\u06FF]/);
+      if(idx > 0){ en = s.slice(0, idx).trim(); ar = s.slice(idx).trim(); }
+      else { ar = s; }
+    }
+    return {ar: ar, en: en};
+  }
+  /* no key: still answer the Arabic questions that can be answered from the word list */
+  function arabicNoKey(text){
+    var t = String(text || "").trim();
+    var m = t.match(/(?:معنى|معناها|يعني|إيه معنى|ايه معنى|إيه يعني|ايه يعني)\s+([A-Za-z']+)/);
+    if(m){
+      var w = m[1].toLowerCase(), ar = WORD_AR[w];
+      if(!ar){
+        for(var base in PAST){ if(PAST[base] === w && WORD_AR[base]){ ar = WORD_AR[base]; break; } }
+      }
+      if(ar) return {ar: "«" + m[1] + "» معناها: " + ar + ".", en: "", ai: false, arFirst: true};
+      return {ar: "الكلمة دي مش في قايمتي. اكتبها في جملة وأنا أشرحلك.", en: "", ai: false, arFirst: true};
+    }
+    var m2 = t.match(/(?:إزاي|ازاي|إزاى)\s+(?:أقول|اقول)\s+(.+)/);
+    if(m2) return {ar: "عشان أترجم جملة كاملة زي «" + m2[1] + "» محتاج مفتاح جوجل متسجل في «عن نور». من غير المفتاح أقدر أشرح كلمة كلمة — اسألني عن معنى أي كلمة.", en: "", ai: false, arFirst: true};
+    return null;
+  }
+  window.__noorMode = function(t){ return detectLang(t); };
+  window.__noorPromptAr = function(){ return AI_SYSTEM_AR; };
   function aiReply(text, cb){
     if(!AI.key){ cb("no key"); return; }
     if(!AI.model){
@@ -2950,7 +2997,7 @@ var FACES = window.NOOR_FACES || {};
     }
     var url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(AI.model) + ":generateContent";
     var body = {
-      system_instruction: {parts: [{text: AI_SYSTEM}]},
+      system_instruction: {parts: [{text: (detectLang(text) === "ar" ? AI_SYSTEM_AR : AI_SYSTEM)}]},
       contents: [{role: "user", parts: [{text: String(text || "")}]}],
       generationConfig: {temperature: 0.6, maxOutputTokens: 200}
     };
@@ -3522,7 +3569,12 @@ var COURSE = [
         }, 100);
       }
 
-      if(!clean || !AI.key){ speakReply(bankReply); return; }
+      var chatMode = detectLang(clean);
+      if(!clean || !AI.key){
+        var noKey = (chatMode === "ar") ? arabicNoKey(clean) : null;
+        speakReply(noKey || bankReply);
+        return;
+      }
       var waited = 0, answered = false;
       var tick = setInterval(function(){ waited += 100; if(waited >= 9000 && !answered){ answered = true; clearInterval(tick); } }, 100);
       aiReply(clean, function(err, out){
@@ -3536,6 +3588,11 @@ var COURSE = [
           return;
         }
         var reply = String(out || "").trim();
+        if(chatMode === "ar"){
+          var p2 = aiSplitAr(reply);
+          speakReply({en: p2.en, ar: p2.ar, ai: true, arFirst: true});
+          return;
+        }
         var enPart = reply, arPart = "";
         var mAR = reply.match(/(?:^|[\s\n])AR\s*[:：]\s*([\s\S]+)$/i);
         if(mAR){ arPart = mAR[1].trim(); enPart = reply.slice(0, mAR.index).trim(); }
