@@ -1,4 +1,4 @@
-const CACHE = "noor-v6";
+const CACHE = "noor-v7";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./icon-maskable.svg"];
 
 self.addEventListener("install", (e) => {
@@ -28,7 +28,7 @@ self.addEventListener("fetch", (e) => {
   if (url.origin !== location.origin) return;
   if (req.mode === "navigate") {
     e.respondWith(
-      fetch(req).then((res) => {
+      fetch(new Request(req.url, { cache: "reload", credentials: "same-origin" })).then((res) => {
         const copy = res.clone();
         caches.open(CACHE).then((c) => c.put("./index.html", copy));
         return res;
