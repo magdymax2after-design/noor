@@ -2,6 +2,7 @@
 
 
 
+
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -501,7 +502,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v103</div>
+  <div class="buildtag" id="buildTag">v104</div>
 </header>
 
 <main>
@@ -2022,7 +2023,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v103";
+  var BUILD = "v104";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
@@ -2972,7 +2973,7 @@ var FACES = window.NOOR_FACES || {};
     var key = hashStr(text + "|" + voice);
     cacheGet(key, function(blob){
       if(blob){ cb(null, URL.createObjectURL(blob), true); return; }
-      if(ttsUsed() >= TTS_DAYCAP){ cb("daycap"); return; }
+      if(ttsUsed() >= TTS_DAYCAP){ cb("الحد اليومي للتطبيق (" + TTS_DAYCAP + " تجارب) خلص"); return; }
       ttsEnsureModel(function(err, model){
         var q = ttsQueue(err ? "" : model);
         if(!q.length){ cb(err || "no tts model"); return; }
@@ -2995,8 +2996,8 @@ var FACES = window.NOOR_FACES || {};
             return r.json().then(function(j){ return {status: r.status, body: j}; });
           }).then(function(res){
             var d = apiErrDetail(res.body);
-            if(res.status === 429){ cb("quota"); return; }
-            if(res.status === 403 || res.status === 401 || isKeyProblem(d)){ AI_LAST_ERR = d.message || AI_LAST_ERR; cb("bad key"); return; }
+            if(res.status === 429){ AI_LAST_ERR = d.message || AI_LAST_ERR; cb("صوت العقل: الحد اليومي · http 429"); return; }
+            if(res.status === 403 || res.status === 401 || isKeyProblem(d)){ AI_LAST_ERR = d.message || AI_LAST_ERR; cb("صوت العقل مش مسموح على مفتاحك · http " + res.status + (d.message ? ": " + String(d.message).slice(0, 70) : "")); return; }
             if(res.status !== 200){
               diagLog("tts try " + m + " -> " + res.status + " " + String(d.message || "").slice(0, 120));
               var code = res.status;
