@@ -87,9 +87,38 @@ main{padding:14px 14px 6px;max-width:480px;margin:0 auto}
 .face{position:relative;width:100%;aspect-ratio:992/1080;animation:breathe 4s ease-in-out infinite;transform-origin:50% 60%}
 .face img.base{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
 .face img.patch{position:absolute;display:block;object-fit:fill}
+
+  /* record button lives inside the portrait */
+  .hero .talk{position:absolute;left:0;right:0;bottom:58px;margin:0;z-index:5;gap:4px}
+  .hero .talk .mic{width:76px;height:76px;box-shadow:0 10px 24px rgba(120,20,12,.45), inset 0 -3px 0 rgba(0,0,0,.15)}
+  .hero .talk .mic svg{width:32px;height:32px}
+  .hero .talk-label{font-size:12.5px;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.55);margin-top:4px}
+  .hero .talk-sub{display:none}
+  .homeshat{margin:6px 0 0}
+  #homeChat .chatlog{margin-top:4px}
+  .arSay{margin-top:6px;margin-inline-start:6px;border:1px solid var(--line);background:#fff;border-radius:10px;
+    padding:6px 10px;font:inherit;font-size:12.5px;font-weight:700;color:#8a6a5a;cursor:pointer}
+
+
+  .motionbtn{margin-top:10px;border:1px solid var(--line);background:#fff;border-radius:11px;padding:6px 12px;
+    font:inherit;font-size:11.5px;font-weight:700;color:#8a6a5a;cursor:pointer}
+
+
+  /* v100: head + hands layers, motion */
+  .face{transform-origin:50% 88%}
+  .face .handlayer{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;
+    transition:opacity 150ms linear;pointer-events:none;z-index:3}
+  .face .handlayer.on{opacity:1}
+  .face .headwrap{position:absolute;inset:0;transform-origin:50% 88%;
+    transition:transform 900ms cubic-bezier(.4,0,.3,1);will-change:transform}
+  .face.calm .headwrap{transition-duration:1400ms}
+  .calm .face{animation:none}
+
 .face .lyr{opacity:0}
 .face .lyr.on{opacity:1}
-@keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.008)}}
+@keyframes breathe{0%,100%{transform:scale(1) translateY(0)}50%{transform:scale(1.006) translateY(-2px)}}
+  .calm .face{animation-duration:6s}
+  .calm .headwrap{transition-duration:1600ms}
 @media (prefers-reduced-motion:reduce){.face{animation:none}}
 .hero .say{
   position:absolute;top:12px;inset-inline-end:12px;z-index:2;
@@ -362,7 +391,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v45</div>
+  <div class="buildtag" id="buildTag">v100</div>
 </header>
 
 <main>
@@ -386,6 +415,7 @@ nav a.active svg{color:var(--red)}
 
     <div class="hero">
       <div class="face" id="face">
+        <img class="handlayer" id="handLayer" alt="" aria-hidden="true">
         <img class="base" id="faceBase" src="" alt="نور، مدرّسة الإنجليزي">
         <img class="base" id="faceBase2" src="" alt="" aria-hidden="true" style="opacity:0">
         <img class="patch" id="faceMouth" alt="" aria-hidden="true" style="visibility:hidden">
@@ -394,9 +424,7 @@ nav a.active svg{color:var(--red)}
       <div class="badge"><i></i> جاهزة تسمعك</div>
       <div class="fade"></div>
       <div class="plate"><b>نور</b><span>مدرّسة إنجليزي بتفهم مصري</span></div>
-    </div>
-
-    <div class="talk">
+    <div class="talk" id="heroTalk">
       <button class="mic" id="homeMic" type="button" aria-label="اتكلم مع نور">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
           <rect x="9" y="2.5" width="6" height="11" rx="3"/>
@@ -405,7 +433,9 @@ nav a.active svg{color:var(--red)}
       </button>
       <div class="talk-label" id="homeState">دوس واتكلم مع نور</div>
       <div class="talk-sub" id="homeHint">دوسة تسجل فويس نوت، ونور ترد في الشات اللي فوق.</div>
-    </div>    <div id="homeChat" class="homeshat">
+    </div>    </div>
+
+    <div id="homeChat" class="homeshat">
       <div class="chatlog" id="chatLog"></div>
 
       <div id="homeTypeBox" style="display:none">
@@ -417,6 +447,7 @@ nav a.active svg{color:var(--red)}
       </div>
       <p class="srnote">التعرّف على الكلام بيستخدم خدمة الصوت في المتصفح، وممكن يبعت الصوت لخدمة التعرّف. المحادثة محفوظة على جهازك.</p>
     </div>
+    <div style="text-align:center"><button class="motionbtn" id="motionBtn" type="button">حركة أقل</button></div>
 
 
 
@@ -920,6 +951,82 @@ var FACES = window.NOOR_FACES || {};
   var faceMode = "idle", faceTimer = null;
   function clearFaceTimer(){ if(faceTimer){ clearTimeout(faceTimer); faceTimer = null; } }
 
+
+  /* ---------- v100: head + body motion ---------- */
+  var headEl = null, motionTimer = null, motionOn = true;
+  var CALMKEY = "noor.calm.v1";
+  try{ motionOn = localStorage.getItem(CALMKEY) !== "1"; }catch(e){}
+
+  function headWrap(){
+    if(headEl) return headEl;
+    var face = document.getElementById("face");
+    if(!face) return null;
+    var w = document.createElement("div");
+    w.className = "headwrap";
+    // move the existing face layers inside the head wrapper
+    Array.prototype.slice.call(face.children).forEach(function(ch){
+      if(ch.id === "handLayer") return;
+      w.appendChild(ch);
+    });
+    face.appendChild(w);
+    headEl = w;
+    return headEl;
+  }
+
+  function setHead(deg, px){
+    var w = headWrap();
+    if(!w) return;
+    w.style.transform = "rotate(" + deg.toFixed(2) + "deg) translateY(" + px.toFixed(1) + "px)";
+    // subtle counter-parallax on the hero backdrop (~30% of the head angle)
+    var hero = document.querySelector(".hero");
+    if(hero && motionOn){ hero.style.backgroundPosition = "calc(50% + " + (deg * -1.2).toFixed(1) + "px) 50%"; }
+  }
+
+  function motionStep(){
+    if(!motionOn){ setHead(0, 0); return; }
+    var base = 1;
+    if(faceMode === "speaking") base = 1.7;
+    else if(faceMode === "listening") base = 0.8;
+    else if(faceMode === "thinking") base = 1.2;
+    var deg = (Math.random() * 2 - 1) * 1.5 * base;
+    var px = (Math.random() * 2 - 1) * 3 * base;
+    if(faceMode === "listening"){ deg = 2; px = -2; }   // tilt and hold, like concentrating
+    setHead(deg, px);
+    var wait = faceMode === "speaking" ? (700 + Math.random() * 500) : (2000 + Math.random() * 2000);
+    if(!motionOn) wait = 4000;
+    motionTimer = setTimeout(motionStep, wait);
+  }
+
+  function applyMotionPref(){
+    document.documentElement.classList.toggle("calm", !motionOn);
+    var b = document.getElementById("motionBtn");
+    if(b) b.textContent = motionOn ? "حركة أقل" : "حركة كاملة";
+  }
+  function toggleMotion(){
+    motionOn = !motionOn;
+    try{ localStorage.setItem(CALMKEY, motionOn ? "0" : "1"); }catch(e){}
+    applyMotionPref();
+    if(motionOn){ clearTimeout(motionTimer); motionStep(); }
+    else { setHead(0, 0); }
+    toast(motionOn ? "الحركة كاملة" : "حركة أقل");
+  }
+  var _mb = document.getElementById("motionBtn");
+  if(_mb) _mb.addEventListener("click", toggleMotion);
+  applyMotionPref();
+  headWrap();
+  motionStep();
+
+
+  var HAND_POSES = {};   /* filled when the art arrives: {greet:"...", explain:"..."} */
+  function setHandPose(name){
+    var el = document.getElementById("handLayer");
+    if(!el) return;
+    var src = HAND_POSES[name];
+    if(!src){ el.classList.remove("on"); return; }
+    el.src = src;
+    el.classList.add("on");
+  }
+
   function faceIdle(){
     faceMode = "idle"; clearFaceTimer();
     setExpression("neutral");
@@ -1006,7 +1113,22 @@ var FACES = window.NOOR_FACES || {};
   }
 
   /* ---------- speech ---------- */
-  var voice = null;
+  var voice = null, arVoice = null;
+  function pickArabicVoice(){
+    if(!("speechSynthesis" in window)) return null;
+    var vs = window.speechSynthesis.getVoices() || [];
+    for(var i = 0; i < vs.length; i++){ if(/^ar[-_]?EG/i.test(vs[i].lang)) return vs[i]; }
+    for(var j = 0; j < vs.length; j++){ if(/^ar/i.test(vs[j].lang)) return vs[j]; }
+    return null;
+  }
+  function sayArabic(text){
+    if(!("speechSynthesis" in window)){ toast("المتصفح ده مش بيدعم الصوت"); return; }
+    if(!arVoice) arVoice = pickArabicVoice();
+    if(!arVoice){ toast("الصوت العربي مش متاح على الجهاز"); diagLog("tts: no arabic voice"); return; }
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = arVoice.lang; u.voice = arVoice; u.rate = 0.9;
+    try{ window.speechSynthesis.cancel(); window.speechSynthesis.speak(u); }catch(e){ diagLog("tts ar throw"); }
+  }
   function pickVoice(){
     if(!("speechSynthesis" in window)) return null;
     var vs = window.speechSynthesis.getVoices() || [];
@@ -1174,7 +1296,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v45";
+  var BUILD = "v100";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
@@ -1638,7 +1760,7 @@ var FACES = window.NOOR_FACES || {};
       {en: "Close. One small change and it is perfect.", ar: "قريب. تغيير صغير ويبقى تمام."}
     ],
     topic: [
-      {en: "That sounds good. Tell me more about your work.", ar: "ده sounds حلو. احكيلي أكتر عن شغلك."},
+      {en: "That sounds good. Tell me more about your work.", ar: "ده كلام حلو. احكيلي أكتر عن شغلك."},
       {en: "I see. What did you do yesterday?", ar: "فهمت. عملت إيه امبارح؟"},
       {en: "Tell me about your family.", ar: "احكيلي عن عيلتك."},
       {en: "What do you like to eat?", ar: "بتحب تاكل إيه؟"},
@@ -1726,6 +1848,12 @@ var FACES = window.NOOR_FACES || {};
     b.type = "button"; b.className = "saybtn"; b.textContent = "اسمعها";
     b.addEventListener("click", function(){ setExpression("neutral"); say(m.en); });
     el.appendChild(b);
+    if(m.ar){
+      var ab = document.createElement("button");
+      ab.type = "button"; ab.className = "arSay"; ab.textContent = "اسمع العربي";
+      ab.addEventListener("click", function(){ sayArabic(m.ar); });
+      el.appendChild(ab);
+    }
     return el;
   }
   function renderChat(){
