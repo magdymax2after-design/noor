@@ -167,6 +167,18 @@ main{padding:14px 14px 6px;max-width:480px;margin:0 auto}
   .recbar .btn.on{background:var(--red-soft);color:var(--red)}
   audio{width:100%;margin-top:10px}
 
+
+  .chatlog{display:flex;flex-direction:column;gap:10px;margin:10px 0 14px;min-height:120px}
+  .msg{max-width:88%;border-radius:15px;padding:9px 12px;font-size:14.5px;line-height:1.55}
+  .msg.me{align-self:flex-start;background:#fdeceb;color:#7a1e16;direction:ltr;text-align:left}
+  .msg.noor{align-self:flex-end;background:#fff;border:1px solid var(--line)}
+  .msg .en{direction:ltr;text-align:left;font-weight:700;font-size:15px;color:#2f2320}
+  .msg .ar{font-size:13px;color:#7a6a61;margin-top:5px}
+  .msg .saybtn{margin-top:8px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:6px 10px;
+    font:inherit;font-size:12.5px;font-weight:700;color:var(--red);cursor:pointer}
+  .msg .corr{margin-top:8px}
+  .chatempty{font-size:13px;color:#9a8378;text-align:center;padding:16px 8px}
+
 .talk-label{font-size:18px;font-weight:800}
 .talk-sub{font-size:12.5px;color:var(--muted);text-align:center;margin-top:-4px}
 
@@ -444,11 +456,7 @@ nav a.active svg{color:var(--red)}
     <div class="tabs" id="talkTabs">
       <button type="button" data-mode="say" class="on">قول الجملة</button>
       <button type="button" data-mode="free">اتكلم براحتك</button>
-    </div>
-
-    <div class="card" id="noSrCard" style="display:none">
-      <div class="note" id="noSrMsg"></div>
-      <a class="btn" href="#about">شات نور على تليجرام موجود في «عن نور»</a>
+      <button type="button" data-mode="chat">الشات</button>
     </div>
 
     <div id="sayPane">
@@ -487,6 +495,7 @@ nav a.active svg{color:var(--red)}
       <details class="diag" id="diagBox">
         <summary>تشخيص الصوت (اضغط لو المايك مش شغال)</summary>
         <pre id="diagPre">—</pre>
+        <div class="note" id="noSrMsg" style="display:none"></div>
         <div class="row"><button class="btn ghost" id="diagCopy" type="button">انسخ التشخيص</button></div>
       </details>
 
@@ -499,6 +508,26 @@ nav a.active svg{color:var(--red)}
       </div>
     </div>
 
+
+    <div id="chatPane" style="display:none">
+      <div class="chatlog" id="chatLog"></div>
+
+      <div class="micwrap" id="chatWrap">
+        <button class="micbig" id="chatMic" type="button" aria-label="اتكلم في الشات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15.5a3.5 3.5 0 003.5-3.5V6a3.5 3.5 0 10-7 0v6a3.5 3.5 0 003.5 3.5z"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18.5V22"/></svg></button>
+      </div>
+      <div class="talk-label" id="chatState">دوس واتكلم مع نور</div>
+      <div class="stopbar" id="chatStopBar" style="display:none">
+        <button class="btn ghost" id="chatStop" type="button">إيقاف التسجيل</button>
+      </div>
+      <p class="srnote">التعرّف على الكلام بيستخدم خدمة الصوت في المتصفح، وممكن يبعت الصوت لخدمة التعرّف. المحادثة نفسها محفوظة على جهازك.</p>
+
+      <div class="card typebox">
+        <div class="k" style="font-size:12px;color:var(--muted)">أو اكتب رسالتك</div>
+        <textarea id="chatText" rows="2" dir="ltr" placeholder="Hello Noor"></textarea>
+        <button class="btn ghost" id="chatSend" type="button">ابعت</button>
+      </div>
+      <div class="stopbar"><button class="btn ghost" id="chatNew" type="button">محادثة جديدة</button></div>
+    </div>
     <div id="freePane" style="display:none">
       <div class="micwrap" id="freeWrap">
         <button class="micbig" id="freeMic" type="button" aria-label="اتكلم براحتك"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15.5a3.5 3.5 0 003.5-3.5V6a3.5 3.5 0 10-7 0v6a3.5 3.5 0 003.5 3.5z"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18.5V22"/></svg></button>
@@ -670,7 +699,7 @@ var FACES = window.NOOR_FACES || {};
     {code:"C2", name:"إتقان", desc:"مستوى قريب من الناطقين", min:1300}
   ];
 
-  var WORD_AR = {"a":"واحد / أداة نكرة","about":"عن","an":"واحد / أداة نكرة","arrive":"توصل","as":"كـ","at":"في / الساعة","back":"تاني","been":"(مع have: بقالي)","book":"أحجز","bus":"أتوبيس","but":"بس","cafe":"القهوة","call":"أكلم","can":"ممكن / أقدر","coffee":"قهوة","could":"ممكن (بأدب)","cup":"كوباية","depends":"بيعتمد","didn't":"(نفي الماضي)","do":"بتعمل","does":"بيعمل / بـ (سؤال)","don't":"مش (نفي)","engineer":"مهندس","english":"إنجليزي","every":"كل","for":"من (مدة) / لـ","forgot":"نسيت","forward":"متشوّق لـ","free":"فاضي / فراغ","from":"من","glass":"كوباية","good":"كويس","have":"عندي / معايا","he":"هو","help":"تساعد","home":"البيت","hour":"ساعة (مدة)","how":"إزاي / قد إيه","i":"أنا","i'd":"كنت عايز","i'll":"هكلم / هعمل","i'm":"أنا","i've":"أنا (بقالي)","in":"في","is":"يكون / هو","it":"ده / هو","it's":"الدنيا / هو","keep":"كمّل","keys":"مفاتيحي","know":"أعرف / قولي","late":"متأخر","learned":"اتعلمت","learning":"بتعلم","let":"خلّي","let's":"خلينا","like":"أحب / زي","long":"قد إيه / طويل","looking":"بيدوّر / متشوّق","made":"عملت","me":"لي / أنا","meet":"نتقابل","meeting":"الاجتماع","milk":"اللبن","mind":"تزعل / تمانع","mistake":"غلطة","more":"أكتر","morning":"الصبح","much":"قد إيه / كتير","my":"بتاعي","need":"محتاج","nine":"تسعة","not":"مش","of":"من","on":"على / في","opening":"أفتح","out":"برة / خلص","outside":"برة","phone":"موبايلي","please":"لو سمحت","price":"السعر","raining":"بتمطر","rather":"أفضّل","reply":"الرد","see":"أشوف","seven":"سبعة","sharp":"بالظبط","she":"هي","show":"يبان / يحضر","sister":"أختي","slowly":"على مهلك","sorry":"آسف","speak":"تتكلم","starts":"تبدأ","stay":"أقعد","sure":"متأكد","table":"طرابيزة","take":"آخد / بياخد","that":"ده","the":"الـ","this":"ده","time":"وقت","to":"إلى / لـ","tomorrow":"بكرة","tonight":"النهاردة بالليل","trying":"التجربة","understand":"فاهم","up":"فوق","usually":"عادةً","waiting":"مستني","wake":"أصحى","water":"مياه","we're":"إحنا","what":"إيه","when":"لما","where":"فين","window":"الشباك","work":"الشغل / بتشتغل","working":"شغال","works":"بيشتغل","worth":"يستاهل","would":"كنت / ممكن","year":"سنة","you":"إنت","your":"بتاعك"};
+  var WORD_AR = {"a":"واحد / أداة نكرة","about":"عن","an":"واحد / أداة نكرة","arrive":"توصل","as":"كـ","at":"في / الساعة","back":"تاني","been":"(مع have: بقالي)","book":"أحجز","bus":"أتوبيس","but":"بس","cafe":"القهوة","call":"أكلم","can":"ممكن / أقدر","coffee":"قهوة","could":"ممكن (بأدب)","cup":"كوباية","depends":"بيعتمد","didn't":"(نفي الماضي)","do":"بتعمل","does":"بيعمل / بـ (سؤال)","don't":"مش (نفي)","engineer":"مهندس","english":"إنجليزي","every":"كل","for":"من (مدة) / لـ","forgot":"نسيت","forward":"متشوّق لـ","free":"فاضي / فراغ","from":"من","glass":"كوباية","good":"كويس","have":"عندي / معايا","he":"هو","help":"تساعد","home":"البيت","hour":"ساعة (مدة)","how":"إزاي / قد إيه","i":"أنا","i'd":"كنت عايز","i'll":"هكلم / هعمل","i'm":"أنا","i've":"أنا (بقالي)","in":"في","is":"يكون / هو","it":"ده / هو","it's":"الدنيا / هو","keep":"كمّل","keys":"مفاتيحي","know":"أعرف / قولي","late":"متأخر","learned":"اتعلمت","learning":"بتعلم","let":"خلّي","let's":"خلينا","like":"أحب / زي","long":"قد إيه / طويل","looking":"بيدوّر / متشوّق","made":"عملت","me":"لي / أنا","meet":"نتقابل","meeting":"الاجتماع","milk":"اللبن","mind":"تزعل / تمانع","mistake":"غلطة","more":"أكتر","morning":"الصبح","much":"قد إيه / كتير","my":"بتاعي","need":"محتاج","nine":"تسعة","not":"مش","of":"من","on":"على / في","opening":"أفتح","out":"برة / خلص","outside":"برة","phone":"موبايلي","please":"لو سمحت","price":"السعر","raining":"بتمطر","rather":"أفضّل","reply":"الرد","see":"أشوف","seven":"سبعة","sharp":"بالظبط","she":"هي","show":"يبان / يحضر","sister":"أختي","slowly":"على مهلك","sorry":"آسف","speak":"تتكلم","starts":"تبدأ","stay":"أقعد","sure":"متأكد","table":"طرابيزة","take":"آخد / بياخد","that":"ده","the":"الـ","this":"ده","time":"وقت","to":"إلى / لـ","tomorrow":"بكرة","tonight":"النهاردة بالليل","trying":"التجربة","understand":"فاهم","up":"فوق","usually":"عادةً","waiting":"مستني","wake":"أصحى","water":"مياه","we're":"إحنا","what":"إيه","when":"لما","where":"فين","window":"الشباك","work":"الشغل / بتشتغل","working":"شغال","works":"بيشتغل","worth":"يستاهل","would":"كنت / ممكن","year":"سنة","you":"إنت","your":"بتاعك","nice":"لطيف","day":"يوم","going":"ماشي","sounds":"بيبان","tell":"احكي","did":"عملت","try":"جرّب","say":"قول","again":"تاني","almost":"قربت","right":"صح","listen":"اسمع","repeat":"كرر","after":"ورا","great":"تمام","job":"شغل","getting":"بتتحسن","better":"أحسن","want":"عايز","practice":"نتمرن","one":"واحد","sentence":"جملة","catch":"أجيب","family":"عيلتك","eat":"تاكل","question":"سؤال","answer":"إجابة","today":"النهاردة","learn":"اتعلم","am":"أنا (فعل الكينونة)","and":"و","are":"يكونون / إنت","ask":"أسأل","change":"تغيير","clear":"واضح","close":"قريب","happy":"مبسوط","hello":"أهلًا","here":"هنا","hey":"أهلًا","hi":"أهلًا","perfect":"تمام / مثالي","same":"نفس","small":"صغير","there":"هناك","think":"تفتكر","understood":"فهمت","very":"جدًا","was":"كان","why":"ليه","word":"كلمة","yesterday":"امبارح"};
   var WORD_AR_CTX = {"I wake up at seven every morning.":{"up":"من النوم","at":"الساعة"},"Where do you work?":{"do":"(سؤال)","work":"بتشتغل"},"I need a cup of coffee.":{"a":"كوباية","of":"من"},"She is my sister.":{"is":"هي (فعل الكينونة)"},"How much is this?":{"much":"قد إيه","is":"يكون"},"Can you help me, please?":{"can":"ممكن","me":"لي"},"I don't understand.":{"don't":"مش"},"See you tomorrow.":{"see":"أشوف","you":"ـك"},"I'll call you back.":{"i'll":"هكلم","call":"أكلم","you":"ـك","back":"تاني"},"I'd like a glass of water, please.":{"i'd":"كنت عايز","like":"أحب","glass":"كوباية","of":"من","a":"واحد"},"My phone is not working.":{"phone":"الموبايل","is":"هو","not":"مش","working":"شغال"},"I have been waiting for an hour.":{"have":"بقالي","been":"مستمر","waiting":"مستني","for":"من","an":"ساعة"},"Let's meet at the cafe.":{"let's":"خلينا","meet":"نتقابل","at":"في","the":"الـ"},"I forgot my keys at home.":{"forgot":"نسيت","my":"بتاعتي","at":"في"},"He works as an engineer.":{"works":"بيشتغل","as":"كـ","an":"واحد"},"It's raining outside.":{"it's":"الدنيا","raining":"بتمطر"},"What do you do in your free time?":{"do":"بتعمل","in":"في","free":"الفراغ","time":"وقت"},"I usually take the bus to work.":{"take":"بروح بـ","to":"إلى","work":"الشغل"},"I'm not sure about that.":{"i'm":"أنا","about":"من","that":"ده"},"We're out of milk.":{"out":"خلص","of":"من","milk":"اللبن"},"He didn't show up.":{"didn't":"(نفي)","show":"يحضر","up":"(مع show = يحضر)"},"How long does it take?":{"how":"قد إيه","long":"مدة","does":"بياخد","it":"ـه (ضمير)","take":"يستغرق"},"I would like to book a table.":{"would":"عايز","like":"أحب","to":"(حرف جر)","a":"واحد"},"Could you speak more slowly?":{"could":"ممكن","you":"إنت","more":"أكتر"},"I'm looking forward to it.":{"i'm":"أنا","looking":"متشوّق","forward":"لـ","to":"لـ","it":"ده"},"That depends on the price.":{"that":"ده","on":"على"},"I've been learning English for a year.":{"i've":"أنا بقالي","been":"مستمر","learning":"بتعلم","for":"من"},"Sorry for the late reply.":{"for":"على","late":"المتأخر"},"The meeting starts at nine sharp.":{"starts":"تبدأ","at":"الساعة","sharp":"بالظبط"},"I'd rather stay at home tonight.":{"i'd":"أفضّل","stay":"أقعد","at":"في"},"Let me know when you arrive.":{"let":"خلّي","me":"لي","know":"تعرفني","when":"لما"},"It's worth trying.":{"it's":"ده","worth":"يستاهل","trying":"التجربة"},"Take your time.":{"take":"خد","your":"بتاعك","time":"وقت"},"Would you mind opening the window?":{"would":"ممكن","mind":"تزعل لو","opening":"فتحت"},"Keep up the good work.":{"keep":"كمّل","up":"(مع keep = كمّل)","work":"الشغل"},"I made a mistake, but I learned from it.":{"made":"عملت","a":"واحد","but":"بس","learned":"اتعلمت","from":"من","it":"ده"}};
 
   var LESSONS = [
@@ -970,8 +999,10 @@ var FACES = window.NOOR_FACES || {};
     var u = new SpeechSynthesisUtterance(text);
     u.lang = "en-US";
     u.rate = 0.9;
+    if(!voice) voice = pickVoice();
     if(voice) u.voice = voice;
     u.onstart = function(){ talking = true; startMouth(); };
+    u.onboundary = function(){ if(talking){ setMouth(mouthState === "open" ? "mid" : "open"); } };
     u.onend = function(){ talking = false; stopMouth(); };
     u.onerror = function(){ talking = false; stopMouth(); };
     window.speechSynthesis.cancel();
@@ -1344,13 +1375,13 @@ var FACES = window.NOOR_FACES || {};
 
   /* ---------- talk ui ---------- */
   function talkStatus(which, txt){
-    var el = which === "say" ? $("sayState") : $("freeState");
+    var el = which === "say" ? $("sayState") : (which === "chat" ? $("chatState") : $("freeState"));
     if(el) el.textContent = txt;
   }
   function talkBusy(which, on){
-    var wrap = which === "say" ? $("sayWrap") : $("freeWrap");
-    var btn = which === "say" ? $("sayMic") : $("freeMic");
-    var bar = which === "say" ? $("sayStopBar") : $("freeStopBar");
+    var wrap = which === "say" ? $("sayWrap") : (which === "chat" ? $("chatWrap") : $("freeWrap"));
+    var btn = which === "say" ? $("sayMic") : (which === "chat" ? $("chatMic") : $("freeMic"));
+    var bar = which === "say" ? $("sayStopBar") : (which === "chat" ? $("chatStopBar") : $("freeStopBar"));
     if(btn) btn.classList.toggle("listening", !!on);
     if(wrap) wrap.classList.toggle("listening", !!on);
     if(bar) bar.style.display = on ? "flex" : "none";
@@ -1364,10 +1395,13 @@ var FACES = window.NOOR_FACES || {};
     return "حصلت مشكلة في التسجيل (" + code + "). جرّب تاني.";
   }
   function showNoSr(){
-    var card = $("noSrCard");
-    if(card) card.style.display = "block";
     var msg = $("noSrMsg");
-    if(msg) msg.textContent = "المتصفح ده مش بيدعم التعرف على الكلام. جرّب كروم على أندرويد، أو استخدم خانة الكتابة تحت. للمحادثة المفتوحة مع نور: شات تليجرام في شاشة «عن نور».";
+    if(msg){
+      msg.style.display = "block";
+      msg.textContent = "المتصفح ده مش بيدعم التعرف على الكلام. جرّب كروم على أندرويد، أو استخدم خانة الكتابة. للمحادثة المفتوحة مع نور: شات تليجرام في شاشة «عن نور».";
+    }
+    var box = $("diagBox");
+    if(box) box.open = true;
     var a = $("sayMic"), b = $("freeMic");
     if(a) a.disabled = true;
     if(b) b.disabled = true;
@@ -1429,6 +1463,7 @@ var FACES = window.NOOR_FACES || {};
 
   function handleHeard(which, txt){
     if(which === "say") handleSayHeard(txt);
+    else if(which === "chat") handleChatHeard(txt);
     else handleFreeHeard(txt);
   }
 
@@ -1527,14 +1562,171 @@ var FACES = window.NOOR_FACES || {};
     talkStatus("free", "دوس واتكلم تاني");
   }
 
+
+  /* ---------- chat mode ---------- */
+  var CHATKEY = "noor.chat.v1";
+  var REPLIES = {
+    greet: [
+      {en: "Hello! How is your day going?", ar: "أهلًا! يومك عامل إيه؟"},
+      {en: "Hi there. Nice to meet you.", ar: "أهلًا بيك. تشرفت بمعرفتك."},
+      {en: "Hey! I am happy you are here.", ar: "أهلًا! مبسوطة إنك هنا."}
+    ],
+    question: [
+      {en: "Good question. What do you think?", ar: "سؤال حلو. إنت رأيك إيه؟"},
+      {en: "Let me ask you the same. Why?", ar: "خليني أسألك نفس السؤال. ليه؟"},
+      {en: "I see. Can you tell me more?", ar: "فهمت. ممكن تحكيلي أكتر؟"}
+    ],
+    praise: [
+      {en: "Great job. You are getting better every day.", ar: "تمام أوي. إنت بتتحسن كل يوم."},
+      {en: "That was clear. I understood every word.", ar: "كان واضح. فهمت كل كلمة."},
+      {en: "Very good. Keep going like that.", ar: "حلو جدًا. كمّل كده."}
+    ],
+    fix: [
+      {en: "Almost right. Listen and repeat after me.", ar: "قربت خالص. اسمع وكرر ورايا."},
+      {en: "Good try. Say it again slowly.", ar: "محاولة حلوة. قولها تاني على مهلك."},
+      {en: "Close. One small change and it is perfect.", ar: "قريب. تغيير صغير ويبقى تمام."}
+    ],
+    topic: [
+      {en: "That sounds good. Tell me more about your work.", ar: "ده sounds حلو. احكيلي أكتر عن شغلك."},
+      {en: "I see. What did you do yesterday?", ar: "فهمت. عملت إيه امبارح؟"},
+      {en: "Tell me about your family.", ar: "احكيلي عن عيلتك."},
+      {en: "What do you like to eat?", ar: "بتحب تاكل إيه؟"},
+      {en: "Do you want to practice one more sentence?", ar: "عايز نتمرن على جملة كمان؟"}
+    ],
+    empty: [
+      {en: "Sorry, I did not catch that. Say it again, please.", ar: "معلش، مجبتش اللي قلته. قوله تاني لو سمحت."}
+    ]
+  };
+  function pickFrom(list){
+    if(!list || !list.length) return REPLIES.empty[0];
+    var i = Math.floor(Math.random() * list.length);
+    return list[i];
+  }
+  var replyIdx = 0;
+
+  function loadChat(){
+    try{
+      var a = JSON.parse(localStorage.getItem(CHATKEY) || "[]");
+      return Array.isArray(a) ? a : [];
+    }catch(e){ return []; }
+  }
+  function saveChat(){
+    try{ localStorage.setItem(CHATKEY, JSON.stringify(chatLog.slice(-40))); }catch(e){}
+  }
+  var chatLog = loadChat();
+
+  function chatBubble(m){
+    var el = document.createElement("div");
+    el.className = "msg " + (m.role === "me" ? "me" : "noor");
+    if(m.role === "me"){
+      el.textContent = m.en;
+      return el;
+    }
+    var en = document.createElement("div");
+    en.className = "en"; en.textContent = m.en;
+    el.appendChild(en);
+    var chips = document.createElement("div");
+    chips.className = "chips";
+    el.appendChild(chips);
+    renderChips(chips, m.en);
+    if(m.ar){
+      var ar = document.createElement("div");
+      ar.className = "ar"; ar.textContent = m.ar;
+      el.appendChild(ar);
+    }
+    if(m.fix){
+      var c = document.createElement("div");
+      c.className = "corr";
+      var s1 = document.createElement("div"); s1.className = "said"; s1.textContent = m.fix.said;
+      var s2 = document.createElement("div"); s2.className = "fix"; s2.textContent = m.fix.right;
+      var s3 = document.createElement("div"); s3.className = "why"; s3.textContent = m.fix.why;
+      c.appendChild(s1); c.appendChild(s2); c.appendChild(s3);
+      el.appendChild(c);
+    }
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "saybtn"; b.textContent = "اسمعها";
+    b.addEventListener("click", function(){ setExpression("neutral"); say(m.en); });
+    el.appendChild(b);
+    return el;
+  }
+  function renderChat(){
+    var box = document.getElementById("chatLog");
+    if(!box) return;
+    box.innerHTML = "";
+    if(!chatLog.length){
+      var e = document.createElement("div");
+      e.className = "chatempty";
+      e.textContent = "لسه مفيش كلام. دوس المايك وقول حاجة، أو اكتب رسالة.";
+      box.appendChild(e);
+      return;
+    }
+    chatLog.slice(-20).forEach(function(m){ box.appendChild(chatBubble(m)); });
+    box.scrollIntoView({block: "end", behavior: "smooth"});
+  }
+
+  function pickReply(text){
+    var low = String(text || "").toLowerCase().trim();
+    if(/^(hi|hello|hey|good morning|good evening)\b/.test(low)) return pickFrom(REPLIES.greet);
+    if(/\?$/.test(low)) return pickFrom(REPLIES.question);
+    if(/\b(work|job|office)\b/.test(low)) return pickFrom(REPLIES.topic);
+    if(/\b(family|mother|father|brother|sister)\b/.test(low)) return pickFrom(REPLIES.topic);
+    return pickFrom(REPLIES.topic.concat(REPLIES.question));
+  }
+
+  function handleChatHeard(txt){
+    var clean = String(txt || "").trim();
+    if(!clean) return;
+    chatLog.push({role: "me", en: clean, ts: Date.now()});
+    var corr = correctFree(clean);
+    var fix = null;
+    if(corr.length){
+      fix = {said: corr[0].said, right: corr[0].right, why: corr[0].why};
+      var dup = state.mistakes.some(function(m){
+        return (m.wrong || "").toLowerCase() === corr[0].said.toLowerCase() && (m.right || "").toLowerCase() === corr[0].right.toLowerCase();
+      });
+      if(!dup){
+        state.mistakes.push({id: "m" + Date.now() + Math.random().toString(16).slice(2, 6), wrong: corr[0].said, right: corr[0].right, note: corr[0].why});
+        save(); renderMistakes(); renderChrome();
+      }
+    }
+    var rep = corr.length ? pickFrom(REPLIES.fix) : pickReply(clean);
+    chatLog.push({role: "noor", en: rep.en, ar: rep.ar, fix: fix, ts: Date.now()});
+    saveChat();
+    renderChat();
+    talkStatus("chat", "نور بترد…");
+    setExpression(corr.length ? "correcting" : "smile");
+    setTimeout(function(){
+      say(rep.en);
+      setTimeout(function(){ talkStatus("chat", "دوس واتكلم تاني"); setExpression("neutral"); }, 2800);
+    }, 400);
+  }
+
+  if(document.getElementById("chatMic")) document.getElementById("chatMic").addEventListener("click", function(){ startListen("chat"); });
+  if(document.getElementById("chatStop")) document.getElementById("chatStop").addEventListener("click", function(){ if(rec){ try{ rec.stop(); }catch(e){} } });
+  if(document.getElementById("chatSend")) document.getElementById("chatSend").addEventListener("click", function(){
+    var v = (document.getElementById("chatText").value || "").trim();
+    if(!v){ toast("اكتب رسالة الأول"); return; }
+    document.getElementById("chatText").value = "";
+    handleChatHeard(v);
+  });
+  renderChat();
+  if(document.getElementById("chatNew")) document.getElementById("chatNew").addEventListener("click", function(){
+    chatLog = [];
+    saveChat();
+    renderChat();
+    toast("محادثة جديدة");
+  });
+
   function setTalkMode(mode){
-    var sayOn = mode === "say";
-    $("sayPane").style.display = sayOn ? "block" : "none";
-    $("freePane").style.display = sayOn ? "none" : "block";
+    $("sayPane").style.display = mode === "say" ? "block" : "none";
+    $("freePane").style.display = mode === "free" ? "block" : "none";
+    var cp = $("chatPane");
+    if(cp) cp.style.display = mode === "chat" ? "block" : "none";
     Array.prototype.forEach.call(document.querySelectorAll("#talkTabs button"), function(b){
       b.classList.toggle("on", b.getAttribute("data-mode") === mode);
     });
-    setExpression(sayOn ? "asking" : "smile");
+    if(mode === "chat"){ renderChat(); setExpression("smile"); }
+    else setExpression(mode === "say" ? "asking" : "smile");
   }
 
   Array.prototype.forEach.call(document.querySelectorAll("#talkTabs button"), function(b){
