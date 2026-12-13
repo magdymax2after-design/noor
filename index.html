@@ -497,7 +497,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v90</div>
+  <div class="buildtag" id="buildTag">v91</div>
 </header>
 
 <main>
@@ -1082,7 +1082,7 @@ var FACES = window.NOOR_FACES || {};
       el.appendChild(r);
       if(m.note){
         var n = document.createElement("div");
-        n.className = "note"; n.textContent = m.note;
+        n.className = "note"; n.textContent = m.note ? ("ليه: " + m.note) : "";
         el.appendChild(n);
       }
       list.appendChild(el);
@@ -1681,7 +1681,53 @@ var FACES = window.NOOR_FACES || {};
     for(var j = 0; j < vs.length; j++){ if(/^ar/i.test(vs[j].lang)) return vs[j]; }
     return null;
   }
+  /* Google Translate TTS: free Arabic MP3, no key, no installed voice.
+     Path 2 of the voice chain: Gemini TTS -> this -> the device voice. */
+  var GT_STATE = 0; /* 0 untried, 1 works, 2 blocked */
+  var gtAudioEl = null;
+  function gtUrl(t){
+    return "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ar&q=" + encodeURIComponent(t);
+  }
+  function gtChunks(t){
+    var s = String(t || "").replace(/\s+/g, " ").trim();
+    var out = [], cur = "", words = s.split(" ");
+    for(var i = 0; i < words.length; i++){
+      var w = words[i];
+      if((cur + " " + w).trim().length > 180){ if(cur) out.push(cur); cur = w; }
+      else { cur = (cur ? cur + " " : "") + w; }
+    }
+    if(cur) out.push(cur);
+    return out;
+  }
+  function gtSay(text, onDone, onFail){
+    if(GT_STATE === 2){ if(onFail) onFail(); return; }
+    var parts = gtChunks(text);
+    if(!parts.length){ if(onDone) onDone(); return; }
+    var i = 0, ended = false, guard = null;
+    function fail(){ if(ended) return; ended = true; if(guard) clearTimeout(guard); GT_STATE = 2; diagLog("gt tts failed"); if(onFail) onFail(); }
+    function ok(){ if(ended) return; ended = true; if(guard) clearTimeout(guard); GT_STATE = 1; if(onDone) onDone(); }
+    function next(){
+      if(i >= parts.length){ ok(); return; }
+      var a = new Audio(gtUrl(parts[i++]));
+      gtAudioEl = a;
+      a.onended = next;
+      a.onerror = fail;
+      var p = null;
+      try{ p = a.play(); }catch(e){ fail(); return; }
+      if(p && p.catch) p.catch(fail);
+    }
+    guard = setTimeout(fail, 6000 + String(text).length * 220);
+    next();
+  }
+  function gtStop(){ if(gtAudioEl){ try{ gtAudioEl.pause(); }catch(e){} gtAudioEl = null; } }
   function sayArabic(text, onDone, useVoice){
+    if(GT_STATE === 2){ sayArabicDevice(text, onDone, useVoice); return; }
+    var settled = false;
+    function after(){ if(settled) return; settled = true; if(onDone) onDone(); }
+    function fallback(){ if(settled) return; settled = true; sayArabicDevice(text, onDone, useVoice); }
+    gtSay(text, after, fallback);
+  }
+  function sayArabicDevice(text, onDone, useVoice){
     if(!("speechSynthesis" in window)){ if(onDone) onDone(); return; }
     var chosenAr = useVoice || null;
     if(chosenAr){ arVoice = chosenAr; }
@@ -1756,6 +1802,7 @@ var FACES = window.NOOR_FACES || {};
     u.onend = function(){ talking = false; stopMouth(); if(faceMode === "speaking") faceHappy(1600); finish(); };
     u.onerror = function(){ talking = false; stopMouth(); finish(); };
     window.speechSynthesis.cancel();
+    gtStop();
     try{ window.speechSynthesis.speak(u); }catch(e){ diagLog("tts speak throw: " + e.name); }
     clearInterval(window.__ttsPoll);
     var started = Date.now();
@@ -1883,7 +1930,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v90";
+  var BUILD = "v91";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
@@ -2630,7 +2677,10 @@ var FACES = window.NOOR_FACES || {};
     "You understand Egyptian Arabic and you can speak it.",
     "ALWAYS answer with exactly two lines, whatever language the student used:",
     "line 1: one short, correct English sentence (A1-A2) that answers the student, or the corrected version of what they tried to say;",
-    "line 2: starts with 'AR:' and gives the Egyptian Arabic translation or explanation of line 1.",
+    "line 2: starts with 'AR:' and is Egyptian Arabic (عامية مصرية, مش فصحى).",
+    "If the student made a mistake, line 2 EXPLAINS THE MISTAKE in one short Egyptian sentence: what they said, the right form, and the reason in a few words. Example: AR: انت قلت go، المفروض went — لأن الكلام عن امبارح.",
+    "If there is no mistake, line 2 gives the Egyptian Arabic meaning of line 1.",
+    "Arabic is never optional and never English: line 2 is always Egyptian Arabic.",
     "If the student wrote in Arabic, line 1 is still English (that is what they are learning) and line 2 explains it in Egyptian Arabic.",
     "If the student wrote English, line 1 corrects or answers in English and line 2 translates it.",
     "Two short lines only. No paragraphs, no lists, no headings.",
