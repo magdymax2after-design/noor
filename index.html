@@ -11,6 +11,7 @@
 
 
 
+
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -512,7 +513,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v112</div>
+  <div class="buildtag" id="buildTag">v113</div>
 </header>
 
 <main>
@@ -1203,7 +1204,7 @@ var FACES = window.NOOR_FACES || {};
     box.appendChild(srcHead);
     var SOURCES = [
       {name: "ResponsiveVoice (شبكة)", run: function(t, cb){
-        gtSay(t, function(){ cb(null); }, function(){ cb("فشل الاتصال"); });
+        gtSay(t, function(){ cb(null); }, function(reason){ cb(reason === "blocked" ? "محتاج لمسة على الشاشة (المتصفح منع التشغيل التلقائي)" : "الشبكة رفضت"); });
       }},
       {name: "مايكروسوفت سلمى (مصري)", run: function(t, cb){
         edgeTts(t, function(err, url){ if(url) playUrl(url, null); cb(err); });
@@ -1876,7 +1877,7 @@ var FACES = window.NOOR_FACES || {};
     if(!parts.length){ if(onDone) onDone(); return; }
     var i = 0, ended = false, guard = null;
     var blocked = false;
-    function fail(){ if(ended) return; ended = true; if(guard) clearTimeout(guard); if(!blocked) GT_STATE = 2; diagLog("gt tts failed" + (blocked ? " (blocked)" : "")); VOICE_PATH = blocked ? "none" : "device"; voiceStatus(); if(onFail) onFail(); }
+    function fail(){ if(ended) return; ended = true; if(guard) clearTimeout(guard); if(!blocked) GT_STATE = 2; diagLog("gt tts failed" + (blocked ? " (blocked)" : "")); VOICE_PATH = blocked ? "none" : "device"; voiceStatus(); if(onFail) onFail(blocked ? "blocked" : "net"); }
     function ok(){ if(ended) return; ended = true; if(guard) clearTimeout(guard); GT_STATE = 1; VOICE_PATH = "net"; voiceStatus(); if(onDone) onDone(); }
     function next(){
       if(i >= parts.length){ ok(); return; }
@@ -2112,7 +2113,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v112";
+  var BUILD = "v113";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
