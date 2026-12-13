@@ -1,5 +1,6 @@
 <!doctype html>
 
+
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -499,7 +500,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v101</div>
+  <div class="buildtag" id="buildTag">v102</div>
 </header>
 
 <main>
@@ -1999,7 +2000,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v101";
+  var BUILD = "v102";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
@@ -2893,7 +2894,7 @@ var FACES = window.NOOR_FACES || {};
   }
   /* Google keeps renaming the TTS models, so never trust one name: use what the key
      lists, then fall back through the documented TTS names until one answers. */
-  var TTS_FALLBACK = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts", "gemini-3.1-flash-tts-preview", "gemini-2.5-pro-preview-tts"];
+  var TTS_FALLBACK = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts", "gemini-2.5-flash-preview-tts", "gemini-3.1-flash-tts-preview", "gemini-2.5-pro-preview-tts"];
   function ttsScore(n){
     if(/flash-lite-tts/.test(n)) return 0;
     if(/flash-tts/.test(n)) return 1;
@@ -2974,8 +2975,9 @@ var FACES = window.NOOR_FACES || {};
             if(res.status === 429){ cb("quota"); return; }
             if(res.status === 403 || res.status === 401 || isKeyProblem(d)){ AI_LAST_ERR = d.message || AI_LAST_ERR; cb("bad key"); return; }
             if(res.status !== 200){
-              lastErr = "http " + res.status + " (" + m + ")";
+              lastErr = "http " + res.status + " (" + m + ")" + (d.message ? ": " + String(d.message).slice(0, 90) : "");
               AI_LAST_ERR = d.message || AI_LAST_ERR;
+              diagLog("tts http " + res.status + " model=" + m + " msg=" + String(d.message || "").slice(0, 160));
               if(qi + 1 < q.length){ qi++; attempt(); return; }
               cb(lastErr); return;
             }
