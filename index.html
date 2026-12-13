@@ -13,6 +13,7 @@
 
 
 
+
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -514,7 +515,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v114</div>
+  <div class="buildtag" id="buildTag">v115</div>
 </header>
 
 <main>
@@ -2120,7 +2121,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v114";
+  var BUILD = "v115";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
@@ -2134,6 +2135,7 @@ var FACES = window.NOOR_FACES || {};
     var ua = navigator.userAgent || "";
     var lines = [
       "build: " + BUILD,
+      "key: " + (AI.key ? "yes" : "no") + " · len=" + (AI.key ? String(AI.key).length : 0),
       "tts last: " + (TTS_LAST || "-"),
       "SpeechRecognition: " + (window.SpeechRecognition ? "yes" : "no"),
       "webkitSpeechRecognition: " + (window.webkitSpeechRecognition ? "yes" : "no"),
@@ -2930,7 +2932,7 @@ var FACES = window.NOOR_FACES || {};
   }
   function aiDiscover(cb){
     if(!AI.key){ cb("no key"); return; }
-    fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=" + encodeURIComponent(AI.key))
+    fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", {headers: {"x-goog-api-key": AI.key}})
       .then(function(r){ return r.json().then(function(j){ return {status: r.status, body: j}; }); })
       .then(function(res){
         var d = apiErrDetail(res.body);
@@ -3059,7 +3061,7 @@ var FACES = window.NOOR_FACES || {};
     if(AI.ttsModel && /tts/i.test(AI.ttsModel)){ cb(null, AI.ttsModel); return; }
     if(AI.ttsModel && !/tts/i.test(AI.ttsModel)){ diagLog("tts: ignoring non-tts model " + AI.ttsModel); AI.ttsModel = ""; }
     if(!AI.key){ cb("no key"); return; }
-    fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=" + encodeURIComponent(AI.key))
+    fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", {headers: {"x-goog-api-key": AI.key}})
       .then(function(r){ return r.json().then(function(j){ return {status: r.status, body: j}; }); })
       .then(function(res){
         var d = apiErrDetail(res.body);
