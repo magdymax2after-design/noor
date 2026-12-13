@@ -390,34 +390,9 @@ nav a.active svg{color:var(--red)}
         <img class="patch" id="faceMouth" alt="" aria-hidden="true" style="visibility:hidden">
         <img class="patch" id="faceBlink" alt="" aria-hidden="true" style="visibility:hidden">
       </div>
-      <button class="say" id="sayBtn" type="button" aria-label="اسمع نور بتعرّف بنفسها">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6.5 9H3v6h3.5L11 19z"/><path d="M15.5 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12"/></svg>
-      </button>
       <div class="badge"><i></i> جاهزة تسمعك</div>
       <div class="fade"></div>
       <div class="plate"><b>نور</b><span>مدرّسة إنجليزي بتفهم مصري</span></div>
-    </div>
-
-    <div id="homeChat">
-    <div id="chatPane" class="homeshat">
-      <div class="chatlog" id="chatLog"></div>
-
-      <div class="micwrap" id="chatWrap">
-        <button class="micbig" id="chatMic" type="button" aria-label="اتكلم في الشات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15.5a3.5 3.5 0 003.5-3.5V6a3.5 3.5 0 10-7 0v6a3.5 3.5 0 003.5 3.5z"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18.5V22"/></svg></button>
-      </div>
-      <div class="talk-label" id="chatState">دوس واتكلم مع نور</div>
-      <div class="stopbar" id="chatStopBar" style="display:none">
-        <button class="btn ghost" id="chatStop" type="button">إيقاف التسجيل</button>
-      </div>
-      <p class="srnote">التعرّف على الكلام بيستخدم خدمة الصوت في المتصفح، وممكن يبعت الصوت لخدمة التعرّف. المحادثة نفسها محفوظة على جهازك.</p>
-
-      <div class="card typebox">
-        <div class="k" style="font-size:12px;color:var(--muted)">أو اكتب رسالتك</div>
-        <textarea id="chatText" rows="2" dir="ltr" placeholder="Hello Noor"></textarea>
-        <button class="btn ghost" id="chatSend" type="button">ابعت</button>
-      </div>
-      <div class="stopbar"><button class="btn ghost" id="chatNew" type="button">محادثة جديدة</button></div>
-    </div>
     </div>
 
     <div class="talk">
@@ -429,29 +404,21 @@ nav a.active svg{color:var(--red)}
       </button>
       <div class="talk-label" id="homeState">دوس واتكلم مع نور</div>
       <div class="talk-sub" id="homeHint">دوسة تسجل فويس نوت، ونور ترد في الشات اللي فوق.</div>
+    </div>    <div id="homeChat" class="homeshat">
+      <div class="chatlog" id="chatLog"></div>
+
+      <div id="homeTypeBox" style="display:none">
+        <div class="card typebox">
+        <div class="k" style="font-size:12px;color:var(--muted)">أو اكتب رسالتك</div>
+        <textarea id="chatText" rows="2" dir="ltr" placeholder="Hello Noor"></textarea>
+        <button class="btn ghost" id="chatSend" type="button">ابعت</button>
+      </div>
+      </div>
+      <p class="srnote">التعرّف على الكلام بيستخدم خدمة الصوت في المتصفح، وممكن يبعت الصوت لخدمة التعرّف. المحادثة محفوظة على جهازك.</p>
     </div>
 
-    <a class="row-card" href="#lesson" id="lessonTeaser">
-      <img class="thumb" data-face="1" alt="">
-      <div class="txt">
-        <b>درس النهاردة</b>
-        <small id="teaserSub">جملة واحدة كل يوم، ومعاها نطقها</small>
-      </div>
-      <span class="badge-dot" id="teaserBadge">مستنياك</span>
-    </a>
 
-    <a class="row-card" href="#progress">
-      <div class="thumb" style="display:grid;place-items:center;background:var(--red-soft);color:var(--red)">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" style="width:22px;height:22px"><path d="M4 19V9m5 10V5m5 14v-7m5 7V8"/></svg>
-      </div>
-      <div class="txt">
-        <b>تقدمي</b>
-        <small>المستوى والـXP والستريك في مكان واحد</small>
-      </div>
-      <span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></span>
-    </a>
 
-    <p class="hint" style="margin-top:14px">مفيش تسجيل ولا حساب. كل أرقامك متخزنة على موبايلك بس.</p>
   </section>
 
   <!-- ================= LESSON ================= -->
@@ -835,6 +802,7 @@ var FACES = window.NOOR_FACES || {};
     var done = state.doneDay === dayKey();
     var badge = $("teaserBadge");
     var sub = $("teaserSub");
+    if(!badge || !sub) return;
     if(done){
       badge.textContent = "خلصته ✓";
       badge.style.background = "#2F7A5C";
@@ -1038,7 +1006,8 @@ var FACES = window.NOOR_FACES || {};
     setTimeout(function(){ if(talking){ talking = false; stopMouth(); } }, Math.min(25000, 110 * String(text).length + 2500));
   }
 
-  $("sayBtn").addEventListener("click", function(){
+  var _sayBtn = $("sayBtn");
+  if(_sayBtn) _sayBtn.addEventListener("click", function(){
     if(!("speechSynthesis" in window)){ toast("المتصفح مش بيدعم الصوت"); return; }
     say("Hi, I am Noor. I teach English, and I understand Egyptian Arabic. Talk to me and I will correct you.");
   });
@@ -1775,7 +1744,9 @@ var FACES = window.NOOR_FACES || {};
         diagLog("recorder: started");
       }).catch(function(e){
         diagLog("recorder error: " + (e && e.name));
-        homeState("مش قادر أوصل للمايك: " + (e && e.name) + " — اكتب في الشات تحت");
+        homeState("مش قادر أوصل للمايك: " + (e && e.name) + " — اكتب في الخانة اللي تحت");
+        var tb = document.getElementById("homeTypeBox");
+        if(tb) tb.style.display = "block";
         homeBusy = false; homeStopUI(false);
       });
     } else {
