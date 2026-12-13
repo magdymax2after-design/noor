@@ -15,6 +15,7 @@
 
 
 
+
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -517,7 +518,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v116</div>
+  <div class="buildtag" id="buildTag">v117</div>
 </header>
 
 <main>
@@ -1157,7 +1158,7 @@ var FACES = window.NOOR_FACES || {};
     if(VOICE_PATH === "gemini"){ who = "صوت العقل · نور (" + (AI.voice || "Leda") + ")"; }
     else if(VOICE_PATH === "edge"){ who = "صوت نور · " + (EDGE_LABEL || "مايكروسوفت"); }
     else if(VOICE_PATH === "net"){ who = TTS_LAST ? ("صوت من النت — صوت العقل مش راضي (" + TTS_LAST + ")") : "صوت من النت (MP3)"; }
-    else if(VOICE_PATH === "device"){ who = TTS_LAST ? ("صوت الجهاز — صوت العقل مش راضي (" + TTS_LAST + ")") : "صوت الجهاز"; }
+    else if(VOICE_PATH === "device"){ who = TTS_QUOTA ? "صوت الجهاز — صوت العقل خلص حده النهاردة" : (TTS_LAST ? ("صوت الجهاز — صوت العقل مش راضي (" + TTS_LAST + ")") : "صوت الجهاز"); }
     else if(VOICE_PATH === "none"){ who = "الصوت مش شغال — دوس «اسمع» تحت الرد"; }
     else if(AI.voice && AI.key){ who = "جاهز · نور (" + AI.voice + ") · جوجل"; }
     else { who = "لسه مسمعتش حاجة"; }
@@ -1422,7 +1423,7 @@ var FACES = window.NOOR_FACES || {};
     var b = document.getElementById("langToggle");
     function paint(){
       if(!b) return;
-      b.textContent = FORCE_LANG === "ar" ? "عربي" : (FORCE_LANG === "en" ? "English" : "أوتو");
+      b.textContent = "اللغة: " + (FORCE_LANG === "ar" ? "عربي" : (FORCE_LANG === "en" ? "English" : "أوتو"));
       b.className = "langtoggle" + (FORCE_LANG ? " on" : "");
     }
     try{ FORCE_LANG = localStorage.getItem("noor.lang.v1") || ""; }catch(e){}
@@ -2123,7 +2124,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v116";
+  var BUILD = "v117";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
@@ -3145,7 +3146,7 @@ var FACES = window.NOOR_FACES || {};
         ttsSay(text, AI.voice || "Leda", function(e2, u2){ cb(e2, u2, "gemini"); });
         return;
       }
-      cb(err || "no tts", null, "none");
+      cb(TTS_QUOTA ? "خلص حده النهاردة" : (err ? "مايكروسوفت مش متاحة" : "no tts"), null, "none");
     });
   }
   function ttsSay(text, voice, cb){
