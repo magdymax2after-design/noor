@@ -154,6 +154,19 @@ main{padding:14px 14px 6px;max-width:480px;margin:0 auto}
   .typebox textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:12px;padding:10px;
     font:inherit;font-size:15px;resize:vertical;background:#fff;color:#2f2320;margin:8px 0 0}
 
+
+  .buildtag{font-size:10px;font-weight:800;color:#9a8378;background:#f4e9e2;border-radius:8px;padding:3px 6px;margin-inline-start:6px;direction:ltr}
+  .diag{margin-top:14px;border:1px solid var(--line);border-radius:14px;background:#fffdfb;padding:0 12px}
+  .diag summary{cursor:pointer;padding:10px 0;font-size:12.5px;font-weight:700;color:#7a5b4c}
+  .diag pre{direction:ltr;text-align:left;font-size:10.5px;line-height:1.5;white-space:pre-wrap;word-break:break-all;
+    background:#faf5f1;border-radius:10px;padding:9px;margin:0 0 9px;max-height:190px;overflow:auto;color:#4a3a33}
+  .diag .row{display:flex;gap:8px;padding-bottom:10px}
+  .diag .row .btn{flex:1;padding:9px;font-size:13px}
+  .recbar{display:flex;gap:8px;margin-top:10px}
+  .recbar .btn{flex:1;font-size:13.5px;padding:11px}
+  .recbar .btn.on{background:var(--red-soft);color:var(--red)}
+  audio{width:100%;margin-top:10px}
+
 .talk-label{font-size:18px;font-weight:800}
 .talk-sub{font-size:12.5px;color:var(--muted);text-align:center;margin-top:-4px}
 
@@ -324,6 +337,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
+  <div class="buildtag" id="buildTag">v43</div>
 </header>
 
 <main>
@@ -459,6 +473,22 @@ nav a.active svg{color:var(--red)}
         <textarea id="sayText" rows="2" dir="ltr" placeholder="Type the sentence here"></textarea>
         <button class="btn ghost" id="sayType" type="button">صحّح اللي كتبته</button>
       </div>
+
+      <div class="card">
+        <div class="k" style="font-size:12px;color:var(--muted)">لو التعرف على الكلام مش بيشتغل خالص</div>
+        <div class="note">تقدر تسجل صوتك وتسمعه، وتكتب اللي قلته في الخانة اللي فوق. التسجيل ده مش بيتحوّل لكلام لوحده.</div>
+        <div class="recbar">
+          <button class="btn ghost" id="recBtn" type="button">سجّل صوتك</button>
+          <button class="btn ghost" id="recStop" type="button" style="display:none">وقّف وسجّل</button>
+        </div>
+        <audio id="recPlay" controls style="display:none"></audio>
+      </div>
+
+      <details class="diag" id="diagBox">
+        <summary>تشخيص الصوت (اضغط لو المايك مش شغال)</summary>
+        <pre id="diagPre">—</pre>
+        <div class="row"><button class="btn ghost" id="diagCopy" type="button">انسخ التشخيص</button></div>
+      </details>
 
 
       <div class="card" id="sayResult" style="display:none">
@@ -1060,6 +1090,150 @@ var FACES = window.NOOR_FACES || {};
     });
   }
 
+
+  /* ---------- build + diagnostics ---------- */
+  var BUILD = "v43";
+  var DIAG = [];
+  function diagLog(msg){
+    var d = new Date();
+    var ts = String(d.getMinutes()).padStart(2, "0") + ":" + String(d.getSeconds()).padStart(2, "0");
+    DIAG.push(ts + "  " + msg);
+    if(DIAG.length > 9) DIAG.shift();
+    var pre = document.getElementById("diagPre");
+    if(pre) pre.textContent = diagText();
+  }
+  function diagText(){
+    var ua = navigator.userAgent || "";
+    var lines = [
+      "build: " + BUILD,
+      "SpeechRecognition: " + (window.SpeechRecognition ? "yes" : "no"),
+      "webkitSpeechRecognition: " + (window.webkitSpeechRecognition ? "yes" : "no"),
+      "secure context: " + (window.isSecureContext ? "yes" : "no"),
+      "protocol: " + location.protocol,
+      "speechSynthesis: " + ("speechSynthesis" in window ? "yes" : "no"),
+      "voices(en): " + (function(){
+        try{
+          return (window.speechSynthesis.getVoices() || []).filter(function(v){ return /^en/i.test(v.lang); }).length;
+        }catch(e){ return "?"; }
+      })(),
+      "ua: " + ua,
+      "--- last events ---"
+    ];
+    return lines.concat(DIAG).join("\n");
+  }
+  if(document.getElementById("buildTag")) document.getElementById("buildTag").textContent = BUILD;
+  if(document.getElementById("diagPre")) document.getElementById("diagPre").textContent = diagText();
+  if(document.getElementById("diagCopy")) document.getElementById("diagCopy").addEventListener("click", function(){
+    var txt = diagText();
+    try{
+      if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(txt); }
+      else {
+        var ta = document.createElement("textarea");
+        ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove();
+      }
+      toast("اتنسخ. ابعته لمجدي");
+    }catch(e){ toast("مش قادر ينسخ، صوّر الشاشة"); }
+  });
+
+  /* ---------- voice recorder fallback ---------- */
+  var mediaRec = null, chunks = [], recUrl = null;
+  function recStart(){
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder){
+      toast("التسجيل مش مدعوم على المتصفح ده");
+      diagLog("recorder: unsupported");
+      return;
+    }
+    navigator.mediaDevices.getUserMedia({audio: true}).then(function(stream){
+      chunks = [];
+      mediaRec = new MediaRecorder(stream);
+      mediaRec.ondataavailable = function(e){ if(e.data && e.data.size) chunks.push(e.data); };
+      mediaRec.onstop = function(){
+        try{ stream.getTracks().forEach(function(t){ t.stop(); }); }catch(e){}
+        if(recUrl) URL.revokeObjectURL(recUrl);
+        recUrl = URL.createObjectURL(new Blob(chunks, {type: chunks[0] ? chunks[0].type : "audio/webm"}));
+        var a = document.getElementById("recPlay");
+        a.src = recUrl; a.style.display = "block";
+        document.getElementById("recBtn").style.display = "";
+        document.getElementById("recStop").style.display = "none";
+        document.getElementById("recBtn").classList.remove("on");
+        diagLog("recorder: stopped, " + chunks.length + " chunks");
+        toast("اتسجل. دوس play تسمعه");
+      };
+      mediaRec.start();
+      document.getElementById("recBtn").style.display = "none";
+      document.getElementById("recStop").style.display = "";
+      diagLog("recorder: started");
+    }).catch(function(e){
+      diagLog("recorder error: " + (e && e.name));
+      toast("مش قادر أوصل للمايك: " + (e && e.name));
+    });
+  }
+  if(document.getElementById("recBtn")) document.getElementById("recBtn").addEventListener("click", recStart);
+  if(document.getElementById("recStop")) document.getElementById("recStop").addEventListener("click", function(){
+    if(mediaRec && mediaRec.state !== "inactive"){ try{ mediaRec.stop(); }catch(e){} }
+  });
+
+  /* ---------- speech recognition ---------- */
+  var SRwatch = null;
+  function startSR(which){
+    if(!SRClass){ showNoSr(); return; }
+    if(listening){ try{ if(rec) rec.stop(); }catch(e){} return; }
+    clearSayChips();
+    try{ if(rec){ rec.abort(); } }catch(e){}
+    var inst;
+    try{ inst = new SRClass(); }catch(e){ showNoSr(); diagLog("new SR failed: " + e.name); return; }
+    rec = inst;
+    inst.lang = "en-US";
+    inst.continuous = false;
+    inst.interimResults = true;
+    inst.maxAlternatives = 1;
+    var finalTxt = "", gotResult = false;
+    inst.onstart = function(){ listening = true; talkBusy(which, true); talkStatus(which, "بتسمع…"); setExpression("asking"); diagLog("onstart"); };
+    inst.onaudiostart = function(){ diagLog("onaudiostart"); };
+    inst.onspeechstart = function(){ diagLog("onspeechstart"); talkStatus(which, "سامع صوتك…"); };
+    inst.onspeechend = function(){ diagLog("onspeechend"); };
+    inst.onnomatch = function(){ diagLog("onnomatch"); };
+    inst.onresult = function(e){
+      gotResult = true;
+      var interim = "";
+      for(var i = e.resultIndex; i < e.results.length; i++){
+        var r = e.results[i];
+        if(r.isFinal) finalTxt += r[0].transcript + " ";
+        else interim += r[0].transcript;
+      }
+      diagLog("onresult: " + JSON.stringify((finalTxt + interim).slice(0, 60)));
+      if(which === "say" && (finalTxt || interim)){
+        $("sayResult").style.display = "block";
+        $("sayHeard").textContent = (finalTxt + interim).trim();
+      }
+      talkStatus(which, "سمعت: " + (finalTxt || interim).slice(0, 40));
+    };
+    inst.onerror = function(e){
+      listening = false; talkBusy(which, false);
+      diagLog("onerror: " + e.error + (e.message ? " / " + e.message : ""));
+      talkStatus(which, "خطأ من المتصفح: " + e.error);
+      setExpression("correcting");
+      if(e.error === "not-allowed" || e.error === "service-not-allowed") showNoSr();
+    };
+    inst.onend = function(){
+      listening = false; talkBusy(which, false);
+      diagLog("onend (gotResult=" + gotResult + ")");
+      var txt = finalTxt.trim();
+      if(txt){ talkStatus(which, "بتفكر…"); setTimeout(function(){ handleHeard(which, txt); }, 250); }
+      else if(!gotResult){ talkStatus(which, "التعرف خلص من غير أي نص. شوف التشخيص تحت."); }
+    };
+    try{ inst.start(); diagLog("start() called"); }
+    catch(e){ listening = false; talkBusy(which, false); talkStatus(which, "start() رفض: " + e.name); diagLog("start throw: " + e.name); }
+    clearTimeout(SRwatch);
+    SRwatch = setTimeout(function(){
+      if(listening && !gotResult){
+        diagLog("watchdog: 9s no result");
+        talkStatus(which, "التعرف واقف من غير نتيجة. جرّب تاني أو استخدم خانة الكتابة.");
+        try{ inst.stop(); }catch(e){}
+      }
+    }, 9000);
+  }
+
   /* ---------- talk: listen, compare, correct ---------- */
   var SRClass = window.SpeechRecognition || window.webkitSpeechRecognition || null;
   var listening = false, rec = null;
@@ -1209,14 +1383,17 @@ var FACES = window.NOOR_FACES || {};
 
   function startListen(which){
     if(!SRClass){ showNoSr(); return; }
-    if(listening){ try{ if(rec) rec.stop(); }catch(e){} return; }
-    clearSayChips();
     if(FAKE_HEARD.length){
+      clearSayChips();
       var txt = FAKE_HEARD.shift();
       listening = true; talkBusy(which, true); talkStatus(which, "بتسمع…"); setExpression("asking");
       setTimeout(function(){ listening = false; talkBusy(which, false); talkStatus(which, "بتفكر…"); setTimeout(function(){ handleHeard(which, txt); }, 350); }, 1100);
       return;
     }
+    startSR(which);
+    return;
+  }
+  function legacyStartListen(which){
     try{ rec = new SRClass(); }catch(e){ showNoSr(); return; }
     rec.lang = "en-US";
     rec.interimResults = true;
