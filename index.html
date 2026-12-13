@@ -26,6 +26,7 @@
 
 
 
+
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -528,7 +529,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v127</div>
+  <div class="buildtag" id="buildTag">v128</div>
 </header>
 
 <main>
@@ -1162,9 +1163,9 @@ var FACES = window.NOOR_FACES || {};
   var NET_FIRST = false; /* the chosen voice failed: speak from the network instead of the phone */
   var TTS_LAST = "";   /* the exact reason the Gemini voice failed, shown in the label */
   var TTS_QUOTA = false; /* 429 seen: stop asking Google again this session */
-  var VOICE_SRC = VOICE_SRC_INIT || "device"; /* the phone speaks, stored in localStorage */
+  var VOICE_SRC = VOICE_SRC_INIT || "net"; /* the natural network voice, stored in localStorage */
   function voiceName(src){
-    return ({edge: "سلمى", device: "الجهاز", gemini: "دافي", net: "من النت"})[src] || "";
+    return ({edge: "سلمى", device: "الجهاز", gemini: "دافي", net: "طبيعي"})[src] || "";
   }
   function voiceStatus(){
     var el = document.getElementById("voiceNow");
@@ -1461,7 +1462,7 @@ var FACES = window.NOOR_FACES || {};
     var b = document.getElementById("langToggle");
     function paint(){
       if(!b) return;
-      b.textContent = "اللغة: " + (FORCE_LANG === "ar" ? "عربي" : (FORCE_LANG === "en" ? "English" : "أوتو"));
+      b.textContent = "اللغة: " + (FORCE_LANG === "ar" ? "عربي ✓" : (FORCE_LANG === "en" ? "English ✓" : "أوتو"));
       b.className = "langtoggle" + (FORCE_LANG ? " on" : "");
     }
     try{ FORCE_LANG = localStorage.getItem("noor.lang.v1") || ""; }catch(e){}
@@ -1904,10 +1905,10 @@ var FACES = window.NOOR_FACES || {};
     var L = lang || "ar";
     var e = encodeURIComponent(t);
     return [
-      "https://code.responsivevoice.org/getvoice.php?t=" + e + "&tl=" + L + "&sv=g1&vn=&pitch=0.5&rate=0.5&vol=1",
       "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=" + L + "&q=" + e,
       "https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=" + L + "&q=" + e,
-      "https://translate.google.com/translate_tts?ie=UTF-8&client=gtx&tl=" + L + "&ttsspeed=1&total=1&idx=0&textlen=" + t.length + "&q=" + e
+      "https://translate.google.com/translate_tts?ie=UTF-8&client=dict-chrome-ex&tl=" + L + "&q=" + e,
+      "https://code.responsivevoice.org/getvoice.php?t=" + e + "&tl=" + L + "&sv=g1&vn=&pitch=0.5&rate=0.5&vol=1"
     ];
   }
   function gtChunks(t){
@@ -2162,7 +2163,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v127";
+  var BUILD = "v128";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
@@ -3507,6 +3508,8 @@ var FACES = window.NOOR_FACES || {};
             .filter(function(s){ return s; });
           if(recent.length) sys += " Do not open your reply with any of these lines you already used: " + recent.join(" / ") + ".";
         }catch(e){}
+        if(FORCE_LANG === "en") sys += " IMPORTANT LAST RULE: Respond ONLY in English. Do not write any Arabic word.";
+        if(FORCE_LANG === "ar") sys += " IMPORTANT LAST RULE: ارد بالمصري بس.";
         return sys;
       })()}]},
       contents: [{role: "user", parts: [{text: String(text || "")}]}],
@@ -3602,10 +3605,10 @@ var FACES = window.NOOR_FACES || {};
     try{ v = localStorage.getItem("noor.voicesrc.v1") || ""; }catch(e){ return ""; }
     /* the phone speaks. cloud voices stay in the list for manual choice only. this runs once. */
     try{
-      if(v !== "device" && !localStorage.getItem("noor.voicesrc.mig.v4")){
-        localStorage.setItem("noor.voicesrc.mig.v4", "1");
-        localStorage.setItem("noor.voicesrc.v1", "device");
-        v = "device";
+      if(v !== "net" && !localStorage.getItem("noor.voicesrc.mig.v5")){
+        localStorage.setItem("noor.voicesrc.mig.v5", "1");
+        localStorage.setItem("noor.voicesrc.v1", "net");
+        v = "net";
       }
     }catch(e){}
     return v;
