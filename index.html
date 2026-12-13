@@ -22,6 +22,7 @@
 
 
 
+
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -524,7 +525,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v123</div>
+  <div class="buildtag" id="buildTag">v124</div>
 </header>
 
 <main>
@@ -1158,7 +1159,7 @@ var FACES = window.NOOR_FACES || {};
   var NET_FIRST = false; /* the chosen voice failed: speak from the network instead of the phone */
   var TTS_LAST = "";   /* the exact reason the Gemini voice failed, shown in the label */
   var TTS_QUOTA = false; /* 429 seen: stop asking Google again this session */
-  var VOICE_SRC = VOICE_SRC_INIT || "device"; /* his phone speaks; stored in localStorage */
+  var VOICE_SRC = VOICE_SRC_INIT || "edge"; /* Salma, stored in localStorage */
   function voiceName(src){
     return ({edge: "سلمى", device: "الجهاز", gemini: "Leda", net: "صوت من النت"})[src] || "";
   }
@@ -1236,7 +1237,7 @@ var FACES = window.NOOR_FACES || {};
         gtSay(t, function(){ cb(null); }, function(reason){ cb(reason === "blocked" ? "محتاج لمسة على الشاشة (المتصفح منع التشغيل التلقائي)" : "الشبكة رفضت"); });
       }},
       {id: "edge", name: "سلمى (مصرية)", run: function(t, cb){
-        edgeTts(t, function(err, url){ if(url) playUrl(url, null); cb(err); });
+        salmaSay(t, function(err, url){ if(url) playUrl(url, null); cb(err); });
       }},
       {id: "gemini", name: "Leda (جوجل)", run: function(t, cb){
         if(!AI.key){ cb("محتاج مفتاح"); return; }
@@ -2158,7 +2159,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v123";
+  var BUILD = "v124";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
@@ -3118,6 +3119,62 @@ var FACES = window.NOOR_FACES || {};
   function edgeVoiceFor(text){
     return /[\u0600-\u06FF]/.test(String(text || "")) ? "ar-EG-SalmaNeural" : "en-US-AriaNeural";
   }
+    /* Salma (Microsoft's Egyptian female voice) through a free public server: same voice,
+     different road, so his blocked WebSocket does not matter. */
+  var FP_URL = "https://freeapi.pro/api/tts";
+  var FP_AR = "voice-13";  /* Salma, ar-EG, female */
+  var FP_EN = "voice-110"; /* Ava, en-US, female */
+  function fpSplit(t){
+    var s = String(t || "").trim(), out = [], last = 0, m = null;
+    var re = /[\u0600-\u06FF][\u0600-\u06FF\s0-9\u060C\u061B\u061F!.,:;«»]*/g;
+    while((m = re.exec(s))){
+      if(m.index > last){ var pre = s.slice(last, m.index).trim(); if(pre) out.push({lang: "en", text: pre}); }
+      var a = String(m[0]).trim();
+      if(a) out.push({lang: "ar", text: a});
+      last = m.index + m[0].length;
+    }
+    if(last < s.length){ var tail = s.slice(last).trim(); if(tail) out.push({lang: "en", text: tail}); }
+    if(!out.length) out.push({lang: /[\u0600-\u06FF]/.test(s) ? "ar" : "en", text: s});
+    return out;
+  }
+  function fpOne(text, vid){
+    return fetch(FP_URL, {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({text: text, voice: vid})
+    }).then(function(r){
+      if(!r.ok) throw new Error("fp http " + r.status);
+      return r.arrayBuffer();
+    }).then(function(b){
+      if(!b || b.byteLength < 1200) throw new Error("fp short " + (b ? b.byteLength : 0));
+      var u8 = new Uint8Array(b);
+      if(!(u8[0] === 0xFF || (u8[0] === 0x49 && u8[1] === 0x44))) throw new Error("fp not audio");
+      return new Blob([b], {type: "audio/mpeg"});
+    });
+  }
+  function fpTts(text, cb){
+    var parts = fpSplit(text);
+    if(parts.length > 4) parts = [{lang: /[\u0600-\u06FF]/.test(text) ? "ar" : "en", text: String(text)}];
+    var settled = false, timer = setTimeout(function(){ if(settled) return; settled = true; cb("fp timeout"); }, 14000);
+    function fin(err, url){ if(settled) return; settled = true; clearTimeout(timer); cb(err, url); }
+    Promise.all(parts.map(function(p){ return fpOne(p.text, p.lang === "ar" ? FP_AR : FP_EN); })).then(function(blobs){
+      var total = 0;
+      for(var i = 0; i < blobs.length; i++) total += blobs[i].size;
+      if(!total){ fin("fp empty"); return; }
+      diagLog("freeapi voice ok parts=" + blobs.length + " bytes=" + total);
+      fin(null, URL.createObjectURL(new Blob(blobs, {type: "audio/mpeg"})));
+    }).catch(function(e){ diagLog("freeapi voice failed: " + e); fin(String(e && e.message || e)); });
+  }
+  /* Salma first through the free server, then the Microsoft socket as a second road */
+  function salmaSay(text, cb){
+    fpTts(text, function(e1, u1){
+      if(!e1 && u1){ cb(null, u1, "edge"); return; }
+      edgeTts(text, function(e2, u2){
+        if(!e2 && u2){ cb(null, u2, "edge"); return; }
+        cb(e2 || e1 || "edge", null, "edge");
+      });
+    });
+  }
   function edgeTts(text, cb){
     /* never judge a voice source from one network: try again, and only pause briefly after real failures */
     if(EDGE_FAILS >= 3 && Date.now() < EDGE_RETRY_AT){ cb("edge paused"); return; }
@@ -3184,10 +3241,10 @@ var FACES = window.NOOR_FACES || {};
     var src = VOICE_SRC;
     NET_FIRST = false;
     if(src === "edge"){
-      edgeTts(text, function(e, u){
-        /* Microsoft first; if it is unreachable the network voice speaks (his phone has no Arabic voice) */
+      salmaSay(text, function(e, u, s){
+        /* Salma speaks the whole reply; if both roads to her fail the network voice takes over, silently */
         if(!e && u){ cb(null, u, "edge"); return; }
-        diagLog("edge voice unavailable: " + e);
+        diagLog("salma unavailable: " + e);
         NET_FIRST = true;
         cb(null, null, "device");
       });
@@ -3470,13 +3527,13 @@ var FACES = window.NOOR_FACES || {};
   var VOICE_SRC_INIT = (function(){
     var v = "";
     try{ v = localStorage.getItem("noor.voicesrc.v1") || ""; }catch(e){ return ""; }
-    /* Microsoft is blocked on his network, so an old stored "edge" default becomes the phone voice once.
+    /* Salma works now through a second server, so she is the default again. this runs once;
        a choice he makes in the list after this stays exactly as he made it. */
     try{
-      if(v === "edge" && !localStorage.getItem("noor.voicesrc.mig.v1")){
-        localStorage.setItem("noor.voicesrc.mig.v1", "1");
-        localStorage.setItem("noor.voicesrc.v1", "device");
-        v = "device";
+      if((v === "" || v === "device") && !localStorage.getItem("noor.voicesrc.mig.v2")){
+        localStorage.setItem("noor.voicesrc.mig.v2", "1");
+        localStorage.setItem("noor.voicesrc.v1", "edge");
+        v = "edge";
       }
     }catch(e){}
     return v;
