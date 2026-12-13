@@ -497,7 +497,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v94</div>
+  <div class="buildtag" id="buildTag">v95</div>
 </header>
 
 <main>
@@ -1941,7 +1941,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v94";
+  var BUILD = "v95";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
@@ -3535,7 +3535,7 @@ var COURSE = [
         speakBoth(repV.en || "", repV.ar || "", doneAll);
       }
       function speakReply(repV){
-        chatLog.push({role: "noor", en: repV.en, ar: repV.ar, ai: !!repV.ai, fix: fixV, ts: Date.now()});
+        chatLog.push({role: "noor", en: repV.en, ar: repV.ar, ai: !!repV.ai, arFirst: !!repV.arFirst, fix: fixV, ts: Date.now()});
         saveChat(); renderChat();
         homeState("نور بترد…");
         setTimeout(function(){
@@ -3629,7 +3629,7 @@ var COURSE = [
     }
     var rep = corr.length ? pickFrom(REPLIES.fix) : pickReply(clean);
     function showRep(r){
-      chatLog.push({role: "noor", en: r.en, ar: r.ar, ai: !!r.ai, fix: fix, ts: Date.now()});
+      chatLog.push({role: "noor", en: r.en, ar: r.ar, ai: !!r.ai, arFirst: !!r.arFirst, fix: fix, ts: Date.now()});
       saveChat();
       renderChat();
       talkStatus("chat", "نور بترد…");
@@ -3655,9 +3655,19 @@ var COURSE = [
         }
       }, 400);
     }
-    if(!AI.key){ showRep(rep); return; }
+    var typedMode = detectLang(clean);
+    if(!AI.key){
+      var noKey2 = (typedMode === "ar") ? arabicNoKey(clean) : null;
+      showRep(noKey2 || rep);
+      return;
+    }
     aiReply(clean, function(err, out){
       if(err){ var msg = aiErrorText(err); if(msg){ toast(msg); chatError(msg); } showRep(rep); return; }
+      if(typedMode === "ar"){
+        var p3 = aiSplitAr(out);
+        showRep({en: p3.en, ar: p3.ar, ai: true, arFirst: true});
+        return;
+      }
       var parsed = aiSplit(out);
       if(parsed.ar || !parsed.en){ showRep({en: parsed.en, ar: parsed.ar, ai: true}); return; }
       aiTranslate(parsed.en, function(terr, tar){
