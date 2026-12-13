@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>اختبار المايك — نور</title>
+<style>
+  :root{--red:#BE3A2E;--cream:#FDF7EC;--ink:#2C1A16;--line:#EFE0CB}
+  *{box-sizing:border-box}
+  body{margin:0;padding:14px 14px calc(20px + env(safe-area-inset-bottom));background:var(--cream);color:var(--ink);
+    font-family:"Noto Kufi Arabic",Tahoma,system-ui,sans-serif;font-size:15px;line-height:1.6}
+  h1{font-size:18px;margin:0 0 4px}
+  p.sub{margin:0 0 14px;font-size:12.5px;color:#7d6a62}
+  .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:12px}
+  button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:12px 14px;cursor:pointer}
+  .big{width:100%;background:var(--red);color:#fff;font-size:16px;margin-bottom:8px}
+  .alt{width:100%;background:#fff;color:var(--red);border:1.5px solid var(--red);margin-bottom:8px}
+  .row{display:flex;gap:8px}
+  .row button{flex:1}
+  .pill{display:inline-block;font-size:12px;font-weight:700;background:#FBEAE6;color:#8E2419;border-radius:999px;padding:2px 10px;margin-inline-start:6px}
+  .ok{background:#E7F4EE;color:#2F7A5C}
+  .bad{background:#FBEAE6;color:#8E2419}
+  #log{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;white-space:pre-wrap;background:#22110d;color:#ffe9c9;
+    border-radius:12px;padding:10px;min-height:150px;max-height:44vh;overflow:auto;direction:ltr;text-align:left}
+  .lvl{height:10px;border-radius:6px;background:#eee;overflow:hidden;margin-top:8px}
+  .lvl i{display:block;height:100%;width:0;background:var(--red)}
+  .hint{font-size:12px;color:#7d6a62;margin-top:6px}
+</style>
+</head>
+<body>
+<h1>اختبار المايك والتعرف</h1>
+<p class="sub">افتح الصفحة دي في كروم على الأندرويد. دوس الزرار، اتكلم ٣ ثواني، وبعدين ابعت سكرين شوت للوج.</p>
+
+<div class="card">
+  <div>دعم التعرّف في المتصفح ده: <span id="srSup" class="pill">…</span></div>
+  <div style="margin-top:6px">إذن المايك: <span id="perm" class="pill">…</span></div>
+  <div style="margin-top:6px">اللغة: <span id="langNow" class="pill">en-US</span></div>
+  <div style="margin-top:6px">متصفح داخلي (تليجرام/إنستجرام): <span id="inApp" class="pill">…</span></div>
+  <div style="margin-top:6px">speechSynthesis: <span id="tts" class="pill">…</span></div>
+</div>
+
+<div class="card">
+  <button class="big" id="go">١) ابدأ التعرّف (اتكلم ٣ ثواني)</button>
+  <button class="alt" id="stop">إيقاف</button>
+  <button class="alt" id="micTest">٢) اختبر المايك لوحده (مستوى الصوت ٣ ثواني)</button>
+  <div class="lvl"><i id="lvlFill"></i></div>
+  <div class="hint">الاختبارين منفصلين عن بعض — التعرّف بيقفل قبل ما المايك يفتح، والعكس.</div>
+  <div class="row" style="margin-top:10px">
+    <button class="alt" id="lang">بدّل اللغة (en-US / ar-EG)</button>
+    <button class="alt" id="copy">انسخ اللوج</button>
+  </div>
+</div>
+
+<div class="card">
+  <div style="font-weight:700;margin-bottom:6px">اللوج</div>
+  <div id="log"></div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var logEl = document.getElementById("log");
+  var t0 = Date.now();
+  function log(msg){
+    var ms = String(Date.now() - t0).padStart(5, "0");
+    logEl.textContent += "[" + ms + "ms] " + msg + "\n";
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+  var SRClass = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  var sup = document.getElementById("srSup");
+  sup.textContent = SRClass ? "متاح" : "غير متاح";
+  sup.className = "pill " + (SRClass ? "ok" : "bad");
+  log("SR supported: " + (SRClass ? "yes" : "no"));
+  log("secure context: " + (window.isSecureContext ? "yes" : "no"));
+  log("userAgent: " + navigator.userAgent);
+  /* is this a WebView / in-app browser (Telegram custom tab, Instagram, etc.)? */
+  var ua = navigator.userAgent || "";
+  var ref = document.referrer || "(none)";
+  var isWebView = /(; wv\)|WebView|Version\/\d+\.\d+.*Mobile Safari)/i.test(ua) && /Android/i.test(ua);
+  var isInApp = isWebView || /t\.me|telegram|instagram|facebook|fbav|line\/|twitter/i.test(ref);
+  var inApp = document.getElementById("inApp");
+  inApp.textContent = isInApp ? "نعم (متصفح داخلي)" : "لأ";
+  inApp.className = "pill " + (isInApp ? "bad" : "ok");
+  log("inAppBrowser: " + (isInApp ? "yes" : "no") + "  (webview=" + isWebView + ")");
+  log("referrer: " + ref);
+  log("window.name: " + (window.name || "(empty)"));
+  log("display-mode standalone: " + ((window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ? "yes" : "no"));
+  var tts = document.getElementById("tts");
+  var hasTTS = ("speechSynthesis" in window);
+  tts.textContent = hasTTS ? "متاح" : "غير متاح";
+  tts.className = "pill " + (hasTTS ? "ok" : "bad");
+  log("speechSynthesis: " + (hasTTS ? "yes" : "no"));
+  if(hasTTS){
+    var vs = window.speechSynthesis.getVoices() || [];
+    log("voices: " + vs.length + (vs.length ? " (" + vs.slice(0,4).map(function(v){ return v.lang; }).join(",") + ")" : ""));
+    window.speechSynthesis.onvoiceschanged = function(){
+      var v2 = window.speechSynthesis.getVoices() || [];
+      log("voiceschanged: " + v2.length);
+    };
+  }
+
+  var recLang = "en-US";
+  var sr = null, busy = false, micBusy = false;
+
+  function setLang(){
+    document.getElementById("langNow").textContent = recLang;
+    document.getElementById("langNow").className = "pill ok";
+  }
+  document.getElementById("lang").addEventListener("click", function(){
+    recLang = (recLang === "en-US") ? "ar-EG" : "en-US";
+    setLang(); log("lang -> " + recLang);
+  });
+  setLang();
+
+  function perm(){
+    if(!navigator.permissions || !navigator.permissions.query) return;
+    navigator.permissions.query({name: "microphone"}).then(function(p){
+      var el = document.getElementById("perm");
+      el.textContent = p.state; el.className = "pill " + (p.state === "granted" ? "ok" : "bad");
+      log("permission: " + p.state);
+      p.onchange = function(){ el.textContent = p.state; log("permission change: " + p.state); };
+    }).catch(function(e){ log("permissions.query: " + (e && e.name)); });
+  }
+  perm();
+
+  function stopAll(){
+    if(sr){ try{ sr.onend = null; sr.onerror = null; sr.stop(); }catch(e){} sr = null; }
+    busy = false;
+  }
+
+  document.getElementById("go").addEventListener("click", function(){
+    if(!SRClass){ log("ERROR: no SpeechRecognition"); return; }
+    if(micBusy){ log("wait: mic test running"); return; }
+    if(busy){ log("already listening"); return; }
+    busy = true;
+    var heard = "";
+    try{
+      sr = new SRClass();
+      sr.lang = recLang;
+      sr.continuous = false;
+      sr.interimResults = true;
+      sr.maxAlternatives = 1;
+      sr.onstart = function(){ log("onstart"); };
+      sr.onaudiostart = function(){ log("onaudiostart"); };
+      sr.onsoundstart = function(){ log("onsoundstart"); };
+      sr.onspeechstart = function(){ log("onspeechstart"); };
+      sr.onspeechend = function(){ log("onspeechend"); };
+      sr.onaudioend = function(){ log("onaudioend"); };
+      sr.onresult = function(e){
+        for(var i = e.resultIndex; i < e.results.length; i++){
+          heard += e.results[i][0].transcript + " ";
+          log("onresult[" + i + "] final=" + e.results[i].isFinal + " : " + e.results[i][0].transcript);
+        }
+      };
+      sr.onerror = function(e){ log("onerror: " + e.error + (e.message ? " / " + e.message : "")); };
+      sr.onend = function(){ log("onend. heard=" + (heard.trim() || "(nothing)")); busy = false; };
+      sr.start();
+      log("start() called, lang=" + recLang);
+    }catch(e){ busy = false; log("start throw: " + e.name + " " + e.message); }
+  });
+
+  document.getElementById("stop").addEventListener("click", function(){ log("manual stop"); stopAll(); });
+
+  document.getElementById("micTest").addEventListener("click", function(){
+    if(busy){ log("wait: recognition running"); return; }
+    if(micBusy) return;
+    micBusy = true;
+    var fill = document.getElementById("lvlFill");
+    var AC = window.AudioContext || window.webkitAudioContext;
+    log("getUserMedia: requesting");
+    navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: false, autoGainControl: true}}).then(function(stream){
+      log("getUserMedia: ok, tracks=" + stream.getAudioTracks().length);
+      var ctx = new AC(), src = ctx.createMediaStreamSource(stream), an = ctx.createAnalyser();
+      an.fftSize = 1024; src.connect(an);
+      var buf = new Float32Array(an.fftSize), peak = 0;
+      var iv = setInterval(function(){
+        an.getFloatTimeDomainData(buf);
+        var s = 0; for(var i = 0; i < buf.length; i++) s += buf[i] * buf[i];
+        var rms = Math.sqrt(s / buf.length), pct = Math.min(100, Math.round(rms * 340));
+        if(pct > peak) peak = pct;
+        fill.style.width = pct + "%";
+      }, 50);
+      setTimeout(function(){
+        clearInterval(iv);
+        fill.style.width = "0%";
+        try{ src.disconnect(); ctx.close(); }catch(e){}
+        stream.getTracks().forEach(function(t){ t.stop(); });
+        micBusy = false;
+        log("mic test done. peak=" + peak + (peak < 5 ? "  <-- NO SOUND REACHED THE BROWSER" : "  (sound was captured)"));
+      }, 3000);
+    }).catch(function(e){
+      micBusy = false;
+      log("getUserMedia ERROR: " + (e && e.name) + " / " + (e && e.message));
+    });
+  });
+
+  document.getElementById("copy").addEventListener("click", function(){
+    var txt = logEl.textContent;
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(function(){ log("log copied"); }, function(){ log("copy failed"); });
+    } else {
+      var ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select();
+      try{ document.execCommand("copy"); log("log copied (fallback)"); }catch(e){ log("copy failed"); }
+      ta.remove();
+    }
+  });
+})();
+</script>
+</body>
+</html>
