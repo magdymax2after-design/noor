@@ -92,6 +92,16 @@ main{padding:14px 14px 6px;max-width:480px;margin:0 auto}
   .hero .talk{position:absolute;left:0;right:0;bottom:58px;margin:0;z-index:5;gap:4px}
   .hero .talk .mic{width:76px;height:76px;box-shadow:0 10px 24px rgba(120,20,12,.45), inset 0 -3px 0 rgba(0,0,0,.15)}
   .hero .talk .mic svg{width:32px;height:32px}
+  .hero .talk .mic{position:relative;overflow:hidden}
+  .hero .talk .mic .lvl{position:absolute;left:14px;right:14px;bottom:11px;height:7px;border-radius:4px;
+    background:rgba(0,0,0,.32);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35);overflow:hidden}
+  .hero .talk .mic .lvl i{display:block;height:100%;width:0;border-radius:4px;background:#fff;
+    box-shadow:0 0 7px rgba(255,255,255,.95);transition:width 70ms linear}
+  .hero .talk .mic.hot .lvl i{background:#FFE9A8}
+  .hero .talk .mic.hot{box-shadow:0 10px 26px rgba(120,20,12,.6), inset 0 -3px 0 rgba(0,0,0,.15)}
+  .convostop{margin-top:2px;border:1px solid rgba(255,255,255,.45);background:rgba(0,0,0,.30);color:#fff;
+    border-radius:9px;padding:4px 10px;font:inherit;font-size:11px;font-weight:700;cursor:pointer;
+    backdrop-filter:blur(2px)}
   .hero .talk-label{font-size:12.5px;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.55);margin-top:4px}
   .hero .talk-sub{display:none}
   .homeshat{margin:6px 0 0}
@@ -217,7 +227,9 @@ main{padding:14px 14px 6px;max-width:480px;margin:0 auto}
 
 
   .homeshat{margin:14px 0 4px}
-  #homeChat .chatlog{max-height:none}
+  /* chat scrolls inside its own box: the page never jumps when a reply lands */
+  #homeChat .chatlog{max-height:min(46vh,340px);overflow-y:auto;-webkit-overflow-scrolling:touch;
+    padding-bottom:4px;scroll-behavior:smooth}
   #homeChat .msg{max-width:92%}
   .vnote{display:flex;align-items:center;gap:9px;margin-top:6px}
   .vnote .play{width:34px;height:34px;border-radius:50%;border:0;background:#fff;color:var(--red);font-size:15px;
@@ -398,7 +410,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v46</div>
+  <div class="buildtag" id="buildTag">v49</div>
 </header>
 
 <main>
@@ -443,9 +455,11 @@ nav a.active svg{color:var(--red)}
           <rect x="9" y="2.5" width="6" height="11" rx="3"/>
           <path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3.5M8.5 21.5h7"/>
         </svg>
+        <span class="lvl" aria-hidden="true"><i id="micLvlFill"></i></span>
       </button>
       <div class="talk-label" id="homeState">دوس واتكلم مع نور</div>
       <div class="talk-sub" id="homeHint">دوسة تسجل فويس نوت، ونور ترد في الشات اللي فوق.</div>
+      <button class="convostop" id="convoStop" type="button" style="display:none">إيقاف المحادثة</button>
     </div>    </div>
 
     <div id="homeChat" class="homeshat">
@@ -1231,7 +1245,9 @@ var FACES = window.NOOR_FACES || {};
     $("speakLbl").textContent = "اسمعها تاني";
   });
 
-  function say(text){
+  function say(text, onDone){
+    var finished = false;
+    function finish(){ if(finished) return; finished = true; if(onDone) onDone(); }
     var u = new SpeechSynthesisUtterance(text);
     u.lang = "en-US";
     u.rate = 0.9;
@@ -1244,8 +1260,8 @@ var FACES = window.NOOR_FACES || {};
     }
     u.onstart = function(){ talking = true; if(faceMode !== "speaking") faceSpeaking(); else startMouth(); };
     u.onboundary = function(){ if(talking){ setMouth(mouthState === "open" ? "mid" : "open"); } };
-    u.onend = function(){ talking = false; stopMouth(); if(faceMode === "speaking") faceHappy(1600); };
-    u.onerror = function(){ talking = false; stopMouth(); };
+    u.onend = function(){ talking = false; stopMouth(); if(faceMode === "speaking") faceHappy(1600); finish(); };
+    u.onerror = function(){ talking = false; stopMouth(); finish(); };
     window.speechSynthesis.cancel();
     try{ window.speechSynthesis.speak(u); }catch(e){ diagLog("tts speak throw: " + e.name); }
     clearInterval(window.__ttsPoll);
@@ -1256,7 +1272,7 @@ var FACES = window.NOOR_FACES || {};
       if(sp && !talking){ talking = true; startMouth(); }
       if(Date.now() - started > Math.min(25000, 110 * String(text).length + 4000)){ clearInterval(window.__ttsPoll); }
     }, 120);
-    setTimeout(function(){ if(talking){ talking = false; stopMouth(); } }, Math.min(25000, 110 * String(text).length + 2500));
+    setTimeout(function(){ if(talking){ talking = false; stopMouth(); } finish(); }, Math.min(25000, 110 * String(text).length + 2500));
   }
 
   var _sayBtn = $("sayBtn");
@@ -1374,7 +1390,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v46";
+  var BUILD = "v49";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
@@ -1820,34 +1836,141 @@ var FACES = window.NOOR_FACES || {};
     greet: [
       {en: "Hello! How is your day going?", ar: "أهلًا! يومك عامل إيه؟"},
       {en: "Hi there. Nice to meet you.", ar: "أهلًا بيك. تشرفت بمعرفتك."},
-      {en: "Hey! I am happy you are here.", ar: "أهلًا! مبسوطة إنك هنا."}
+      {en: "Hey! I am happy you are here.", ar: "أهلًا! مبسوطة إنك هنا."},
+      {en: "Good morning! Did you sleep well?", ar: "صباح الخير! نمت كويس؟"},
+      {en: "Good evening! How was your day?", ar: "مساء الخير! يومك كان إيه؟"},
+      {en: "Hello again! I am ready to listen.", ar: "أهلًا تاني! أنا جاهزة أسمعك."}
+    ],
+    intro: [
+      {en: "Nice to meet you. What is your name?", ar: "تشرفت بمعرفتك. اسمك إيه؟"},
+      {en: "That is a nice name. How old are you?", ar: "اسم جميل. عندك كام سنة؟"},
+      {en: "Thank you for telling me. Where do you live?", ar: "شكرًا إنك قلتلي. ساكن فين؟"},
+      {en: "I am Noor. I teach English and I understand Egyptian Arabic.", ar: "أنا نور. بدرّس إنجليزي وبفهم مصري."},
+      {en: "You speak clearly. Tell me one more thing about you.", ar: "إنت بتتكلم بوضوح. قولّي حاجة كمان عنك."},
+      {en: "Good introduction. Now tell me about your day.", ar: "تعارف حلو. دلوقتي احكيلي عن يومك."}
     ],
     question: [
       {en: "Good question. What do you think?", ar: "سؤال حلو. إنت رأيك إيه؟"},
       {en: "Let me ask you the same. Why?", ar: "خليني أسألك نفس السؤال. ليه؟"},
-      {en: "I see. Can you tell me more?", ar: "فهمت. ممكن تحكيلي أكتر؟"}
+      {en: "I see. Can you tell me more?", ar: "فهمت. ممكن تحكيلي أكتر؟"},
+      {en: "That is interesting. How do you feel about it?", ar: "ده مثير للاهتمام. إنت حاسس بإيه ناحية كده؟"},
+      {en: "Nice question. Let us find the answer together.", ar: "سؤال جميل. خلينا نلاقي الإجابة مع بعض."},
+      {en: "I am not sure. What do you think is right?", ar: "مش متأكدة. إنت شايف الصح إيه؟"}
     ],
     praise: [
       {en: "Great job. You are getting better every day.", ar: "تمام أوي. إنت بتتحسن كل يوم."},
       {en: "That was clear. I understood every word.", ar: "كان واضح. فهمت كل كلمة."},
-      {en: "Very good. Keep going like that.", ar: "حلو جدًا. كمّل كده."}
+      {en: "Very good. Keep going like that.", ar: "حلو جدًا. كمّل كده."},
+      {en: "Perfect. That sentence was correct.", ar: "ممتاز. الجملة دي كانت صح."},
+      {en: "Well done. Your English is improving.", ar: "برافو عليك. إنجليزيتك بتتحسن."},
+      {en: "Exactly right. You used the right word.", ar: "بالظبط كده. استخدمت الكلمة الصح."}
     ],
     fix: [
       {en: "Almost right. Listen and repeat after me.", ar: "قربت خالص. اسمع وكرر ورايا."},
       {en: "Good try. Say it again slowly.", ar: "محاولة حلوة. قولها تاني على مهلك."},
-      {en: "Close. One small change and it is perfect.", ar: "قريب. تغيير صغير ويبقى تمام."}
+      {en: "Close. One small change and it is perfect.", ar: "قريب. تغيير صغير ويبقى تمام."},
+      {en: "Not quite. Try the verb in the past.", ar: "مش بالظبط. جرّب الفعل في الماضي."},
+      {en: "Small mistake. Let us say it together.", ar: "غلطة صغيرة. خلينا نقولها مع بعض."},
+      {en: "Better. Now say the whole sentence again.", ar: "أحسن. دلوقتي قول الجملة كلها تاني."}
     ],
-    topic: [
-      {en: "That sounds good. Tell me more about your work.", ar: "ده كلام حلو. احكيلي أكتر عن شغلك."},
-      {en: "I see. What did you do yesterday?", ar: "فهمت. عملت إيه امبارح؟"},
-      {en: "Tell me about your family.", ar: "احكيلي عن عيلتك."},
-      {en: "What do you like to eat?", ar: "بتحب تاكل إيه؟"},
-      {en: "Do you want to practice one more sentence?", ar: "عايز نتمرن على جملة كمان؟"}
+    work: [
+      {en: "Work can be tiring. What is your job?", ar: "الشغل ممكن يكون متعب. شغلك إيه؟"},
+      {en: "That sounds like a busy day at work.", ar: "ده شكله يوم مزدحم في الشغل."},
+      {en: "Do you like your work? Why?", ar: "بتحب شغلك؟ ليه؟"},
+      {en: "How many hours do you work every day?", ar: "بتشتغل كام ساعة في اليوم؟"},
+      {en: "Tell me about your boss. Is he friendly?", ar: "احكيلي عن مديرك. هو ودود؟"},
+      {en: "Work and English together will open new doors for you.", ar: "الشغل والإنجليزي مع بعض هيفتحولك أبواب جديدة."}
+    ],
+    family: [
+      {en: "Family is important. Tell me about them.", ar: "العيلة مهمة. احكيلي عنهم."},
+      {en: "Do you have children? How old are they?", ar: "عندك أطفال؟ عندهم كام سنة؟"},
+      {en: "Your family sounds lovely.", ar: "عيلتك شكلها حلوة."},
+      {en: "How often do you visit your parents?", ar: "بتزور والديك كل قد إيه؟"},
+      {en: "Do you live with your family?", ar: "ساكن مع عيلتك؟"},
+      {en: "Brothers and sisters make life busy. How many do you have?", ar: "الأخوات بيخلوا الحياة مليانة. عندك كام واحد؟"}
+    ],
+    food: [
+      {en: "I love talking about food. What is your favourite dish?", ar: "أنا بحب أتكلم عن الأكل. أكلك المفضل إيه؟"},
+      {en: "Do you cook at home?", ar: "بتطبخ في البيت؟"},
+      {en: "Egyptian food is delicious. What do you eat for lunch?", ar: "الأكل المصري لذيذ. بتاكل إيه في الغدا؟"},
+      {en: "Coffee or tea in the morning?", ar: "قهوة ولا شاي في الصبح؟"},
+      {en: "That sounds tasty. Tell me how you make it.", ar: "ده شكله لذيذ. قولّي بتعمله إزاي؟"},
+      {en: "Do you like sweet food or salty food?", ar: "بتحب الأكل الحلو ولا المالح؟"}
+    ],
+    travel: [
+      {en: "Travel is a great way to learn. Where did you go?", ar: "السفر طريقة حلوة للتعلم. رحت فين؟"},
+      {en: "Do you prefer the sea or the city?", ar: "تفضل البحر ولا المدينة؟"},
+      {en: "A trip needs a plan. When do you want to travel?", ar: "السفر محتاج خطة. عايز تسافر إمتى؟"},
+      {en: "Egypt has many beautiful places. Have you visited Alexandria?", ar: "مصر فيها أماكن حلوة كتير. زرت إسكندرية؟"},
+      {en: "Do you travel with your family or with friends?", ar: "بتسافر مع العيلة ولا مع الأصحاب؟"}
+    ],
+    time: [
+      {en: "What time do you usually wake up?", ar: "عادةً بتصحى الساعة كام؟"},
+      {en: "The weekend is for rest. What do you do on Friday?", ar: "الويك إند للراحة. بتعمل إيه يوم الجمعة؟"},
+      {en: "Yesterday is finished. What about tomorrow?", ar: "امبارح خلص. بكرة؟"},
+      {en: "Are you busy this evening?", ar: "مشغول النهاردة بالليل؟"},
+      {en: "Early morning or late night? Which one do you like?", ar: "الصبح بدري ولا آخر الليل؟ تحب أنهي واحد؟"},
+      {en: "Time goes fast when you are busy. How was your week?", ar: "الوقت بيجري لما تكون مشغول. أسبوعك كان إيه؟"}
+    ],
+    hobbies: [
+      {en: "What do you do in your free time?", ar: "بتعمل إيه في وقت فراغك؟"},
+      {en: "Do you play football?", ar: "بتلعب كورة؟"},
+      {en: "Music helps me relax. What kind of music do you like?", ar: "الموسيقى بتساعدني أرتاح. بتحب أنهي نوع موسيقى؟"},
+      {en: "Do you like reading books?", ar: "بتحب تقرا كتب؟"},
+      {en: "The gym is a good habit. Do you exercise?", ar: "الجيم عادة حلوة. بتتمرن؟"},
+      {en: "A hobby can make your English better. Tell me about yours.", ar: "الهوبي ممكن يحسّن إنجليزيتك. احكيلي عن بتاعك."}
+    ],
+    numbers: [
+      {en: "Numbers are easy in English. Say your age again, please.", ar: "الأرقام سهلة في الإنجليزي. قول سنّك تاني لو سمحت."},
+      {en: "How many people are in your family?", ar: "عندك كام فرد في العيلة؟"},
+      {en: "Say one number you use every day.", ar: "قول رقم بتستخدمه كل يوم."},
+      {en: "Twenty is a good number. What about thirty?", ar: "عشرين رقم حلو. وتلاتين؟"},
+      {en: "Let us count together: one, two, three.", ar: "خلينا نعد مع بعض: واحد، اتنين، تلاتة."}
+    ],
+    bye: [
+      {en: "Goodbye! See you next time.", ar: "مع السلامة! أشوفك المرة الجاية."},
+      {en: "Thank you for talking with me today.", ar: "شكرًا إنك اتكلمت معايا النهاردة."},
+      {en: "Have a nice evening.", ar: "امسي على خير."},
+      {en: "Take care. Practice one sentence before you sleep.", ar: "خلي بالك من نفسك. اتمرن على جملة قبل ما تنام."},
+      {en: "See you tomorrow. Keep going.", ar: "أشوفك بكرة. كمّل."},
+      {en: "Bye for now. You did well today.", ar: "سلام دلوقتي. عملت حلو النهاردة."}
+    ],
+    fallback: [
+      {en: "Tell me more about your day.", ar: "احكيلي أكتر عن يومك."},
+      {en: "What did you do this morning?", ar: "عملت إيه الصبح؟"},
+      {en: "What do you want to learn next?", ar: "عايز تتعلم إيه بعد كده؟"},
+      {en: "Say one more sentence. I am listening.", ar: "قول جملة كمان. أنا سامعة."},
+      {en: "How do you feel today?", ar: "حاسس بإيه النهاردة؟"},
+      {en: "What is your plan for tomorrow?", ar: "خطتك بكرة إيه؟"}
     ],
     empty: [
-      {en: "Sorry, I did not catch that. Say it again, please.", ar: "معلش، مجبتش اللي قلته. قوله تاني لو سمحت."}
+      {en: "Sorry, I did not catch that. Say it again, please.", ar: "معلش، مجبتش اللي قلته. قوله تاني لو سمحت."},
+      {en: "I did not hear you well. Move closer to the phone and try again.", ar: "مسمعتكش كويس. قرّب من الموبايل وجرّب تاني."}
     ]
   };
+  var REPLY_RULES = [
+    {bank: "bye",      re: /\b(bye|goodbye|good night|goodnight|see you|see ya|talk later|thanks|thank you|shukran)\b/},
+    {bank: "greet",    re: /^(hi|hello|hey|hiya|good morning|good evening|good afternoon|morning|evening)\b/},
+    {bank: "intro",    re: /\b(my name is|call me|nice to meet you|how old|years old|my age|i am from|i live in)\b/},
+    {bank: "numbers",  re: /\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|sixty|hundred|thousand|number|numbers|age)\b/},
+    {bank: "family",   re: /\b(family|mother|father|mom|mum|dad|wife|husband|son|daughter|brother|sister|sisters|brothers|kids|kid|children|child|baby|married|uncle|aunt|cousin)\b/},
+    {bank: "work",     re: /\b(work|works|working|worked|job|jobs|office|company|business|manager|boss|colleague|colleagues|shift|factory|salary|engineer|nurse|doctor|teacher|sales|marketing|accountant|driver|pharmacy|pharmacist)\b/},
+    {bank: "food",     re: /\b(eat|eats|eating|ate|food|lunch|dinner|breakfast|cook|cooking|cooked|restaurant|coffee|tea|bread|rice|chicken|meat|hungry|delicious|tasty|pizza|sweet|salty|kitchen|water|juice)\b/},
+    {bank: "travel",   re: /\b(travel|travelling|traveling|trip|holiday|holidays|vacation|airport|flight|plane|hotel|beach|sea|cairo|alexandria|egypt|giza|luxor|aswan|visit|visited|tour|abroad)\b/},
+    {bank: "time",     re: /\b(today|yesterday|tomorrow|morning|evening|night|week|weeks|weekend|monday|tuesday|wednesday|thursday|friday|saturday|sunday|clock|hour|hours|minute|minutes|late|early|time|always|usually|sometimes)\b/},
+    {bank: "hobbies",  re: /\b(hobby|hobbies|football|ball|sport|sports|play|playing|played|music|song|songs|read|reading|book|books|movie|movies|film|films|gym|run|running|swim|swimming|game|games|draw|drawing|hiking|walk|walking|fishing)\b/},
+    {bank: "praise",   re: /\b(good|great|nice|yes|yeah|correct|right|perfect|exactly|sure|true|okay|ok)\b/},
+    {bank: "question", re: /\?\s*$/}
+  ];
+  var lastPick = {};
+  function pickFromBank(name){
+    var list = REPLIES[name] || REPLIES.fallback;
+    if(list.length === 1) return list[0];
+    var i = Math.floor(Math.random() * list.length);
+    if(i === lastPick[name]) i = (i + 1) % list.length;
+    lastPick[name] = i;
+    return list[i];
+  }
   function pickFrom(list){
     if(!list || !list.length) return REPLIES.empty[0];
     var i = Math.floor(Math.random() * list.length);
@@ -1946,22 +2069,25 @@ var FACES = window.NOOR_FACES || {};
       return;
     }
     chatLog.slice(-20).forEach(function(m){ box.appendChild(chatBubble(m)); });
-    box.scrollIntoView({block: "end", behavior: "smooth"});
+    if(box.scrollHeight > box.clientHeight) box.scrollTop = box.scrollHeight;
   }
 
   function pickReply(text){
-    var low = String(text || "").toLowerCase().trim();
-    if(/^(hi|hello|hey|good morning|good evening)\b/.test(low)) return pickFrom(REPLIES.greet);
-    if(/\?$/.test(low)) return pickFrom(REPLIES.question);
-    if(/\b(work|job|office)\b/.test(low)) return pickFrom(REPLIES.topic);
-    if(/\b(family|mother|father|brother|sister)\b/.test(low)) return pickFrom(REPLIES.topic);
-    return pickFrom(REPLIES.topic.concat(REPLIES.question));
+    var low = String(text || "").toLowerCase().replace(/[.,!;:]+/g, " ").replace(/\s+/g, " ").trim();
+    for(var i = 0; i < REPLY_RULES.length; i++){
+      if(REPLY_RULES[i].re.test(low)) return pickFromBank(REPLY_RULES[i].bank);
+    }
+    return pickFromBank("fallback");
   }
 
 
-  /* ---------- home: voice note + chat ---------- */
+  /* ---------- home: voice note + chat + live mic level ---------- */
   var AUDIO = {};
   var homeRec = null, homeStream = null, homeChunks = [], homeStart = 0, homeSR = null, homeTxt = "", homeBusy = false;
+  var srRetries = 0;
+  var convo = { on: false, auto: false, turnStart: 0, turns: 0 };
+  var meterCtx = null, meterAn = null, meterSrc = null, meterBuf = null, meterTimer = null;
+  var lvlPeak = 0, vad = { had: false, last: 0 }, quietWarned = false;
 
   function homeState(msg){ var el = document.getElementById("homeState"); if(el) el.textContent = msg; }
   function homeStopUI(on){
@@ -1970,76 +2096,189 @@ var FACES = window.NOOR_FACES || {};
     var wrap = m ? m.parentNode : null;
     if(wrap) wrap.classList.toggle("listening", !!on);
   }
-
   function homeStopAll(){
     try{ if(homeSR) homeSR.stop(); }catch(e){}
     try{ if(homeRec && homeRec.state !== "inactive") homeRec.stop(); }catch(e){}
+    stopMeter();
+  }
+  function updateConvoUI(){
+    var b = document.getElementById("convoStop");
+    if(b) b.style.display = convo.on ? "inline-block" : "none";
+  }
+
+  /* live mic level: RMS from the same stream, ~20 times a second */
+  function setLevel(pct){
+    var bar = document.getElementById("micLvlFill");
+    if(bar) bar.style.width = Math.max(0, Math.min(100, pct)) + "%";
+    var mic = document.getElementById("homeMic");
+    if(mic) mic.classList.toggle("hot", pct > 14);
+    window.__noorLevel = pct;
+  }
+  function stopMeter(){
+    if(meterTimer){ clearInterval(meterTimer); meterTimer = null; }
+    try{ if(meterSrc) meterSrc.disconnect(); }catch(e){}
+    try{ if(meterCtx && meterCtx.state !== "closed") meterCtx.close(); }catch(e){}
+    meterCtx = null; meterAn = null; meterSrc = null;
+    setLevel(0);
+  }
+  function startMeter(stream){
+    stopMeter(); lvlPeak = 0; quietWarned = false; vad = { had: false, last: 0 };
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC){ diagLog("meter: no AudioContext"); return; }
+    try{
+      meterCtx = new AC();
+      meterSrc = meterCtx.createMediaStreamSource(stream);
+      meterAn = meterCtx.createAnalyser();
+      meterAn.fftSize = 1024;
+      meterAn.smoothingTimeConstant = 0.55;
+      meterSrc.connect(meterAn);
+      meterBuf = new Float32Array(meterAn.fftSize);
+      diagLog("meter: started");
+    }catch(e){ diagLog("meter error: " + (e && e.name)); return; }
+    meterTimer = setInterval(function(){
+      if(!meterAn) return;
+      meterAn.getFloatTimeDomainData(meterBuf);
+      var sum = 0;
+      for(var i = 0; i < meterBuf.length; i++) sum += meterBuf[i] * meterBuf[i];
+      var rms = Math.sqrt(sum / meterBuf.length);
+      var pct = Math.min(100, Math.round(rms * 340));
+      if(pct > lvlPeak) lvlPeak = pct;
+      setLevel(pct);
+      var now = Date.now();
+      if(pct >= 6){ vad.had = true; vad.last = now; }
+      if(homeBusy){
+        if(!quietWarned && now - convo.turnStart > 4500 && lvlPeak < 5){
+          quietWarned = true;
+          homeState("الشريط مش بيتحرك — المايك مش بياخد صوت. شوف إذن المايك أو قرّب من الموبايل");
+          diagLog("meter: no input peak=" + lvlPeak);
+        }
+        var quiet = vad.had ? (now - vad.last > 1300) : (now - convo.turnStart > 3200);
+        if(quiet || (now - convo.turnStart > 20000)) endTurn();
+      }
+    }, 50);
+  }
+
+  function startSR(){
+    if(!SRClass) return;
+    try{
+      homeSR = new SRClass();
+      homeSR.lang = "en-US";
+      homeSR.continuous = true;
+      homeSR.interimResults = true;
+      homeSR.maxAlternatives = 1;
+      homeSR.onstart = function(){ diagLog("home onstart"); setExpression("asking"); };
+      homeSR.onresult = function(e){
+        for(var i = e.resultIndex; i < e.results.length; i++){ homeTxt += e.results[i][0].transcript + " "; }
+        homeState("سامع: " + homeTxt.trim().slice(0, 40));
+        vad.had = true; vad.last = Date.now();
+      };
+      homeSR.onerror = function(e){ diagLog("home onerror: " + e.error); };
+      homeSR.onend = function(){
+        diagLog("home onend (txt=" + (homeTxt || "-") + ")");
+        if(homeBusy && srRetries < 3){
+          srRetries++;
+          try{ homeSR.start(); diagLog("home restart #" + srRetries); }catch(e){ diagLog("home restart throw: " + (e && e.name)); }
+        }
+      };
+      homeSR.start();
+      diagLog("home start() called");
+    }catch(e){ diagLog("home start throw: " + e.name); }
+  }
+
+  function startRec(auto){
+    if(homeBusy) return;
+    homeBusy = true; homeTxt = ""; srRetries = 0;
+    convo.turnStart = Date.now();
+    homeState(auto ? "بتسمعك… اتكلم" : "بتسجل… دوس تاني عشان تبعت");
+    homeStopUI(true);
+    faceListening();
+    if(FAKE_HEARD.length){
+      var ft = FAKE_HEARD.shift();
+      setTimeout(function(){ homeTxt = ft + " "; homeState("سامع: " + ft); vad.had = true; vad.last = Date.now(); diagLog("fake heard: " + ft); }, 700);
+    }
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder){
+      diagLog("recorder unsupported");
+      var tb0 = document.getElementById("homeTypeBox");
+      if(tb0) tb0.style.display = "block";
+      homeBusy = false; homeStopUI(false);
+      return;
+    }
+    navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: false, autoGainControl: true}}).then(function(stream){
+      homeStream = stream; homeChunks = []; homeStart = Date.now();
+      startMeter(stream);
+      homeRec = new MediaRecorder(stream);
+      homeRec.ondataavailable = function(e){ if(e.data && e.data.size) homeChunks.push(e.data); };
+      homeRec.onstop = function(){
+        var dur = (Date.now() - homeStart) / 1000;
+        try{ stream.getTracks().forEach(function(tr){ tr.stop(); }); }catch(e){}
+        stopMeter();
+        var ts = Date.now();
+        if(homeChunks.length){
+          AUDIO[ts] = URL.createObjectURL(new Blob(homeChunks, {type: homeChunks[0].type || "audio/webm"}));
+        }
+        homeBusy = false; homeStopUI(false);
+        diagLog("recorder: stopped dur=" + dur.toFixed(1) + " peak=" + lvlPeak);
+        handleChatHeard(homeTxt, {dur: dur, ts: ts, hasAudio: !!homeChunks.length});
+      };
+      homeRec.start();
+      diagLog("recorder: started");
+      startSR();
+    }).catch(function(e){
+      diagLog("recorder error: " + (e && e.name));
+      homeState("مش قادر أوصل للمايك: " + (e && e.name) + " — اكتب في الخانة اللي تحت");
+      var tb = document.getElementById("homeTypeBox");
+      if(tb) tb.style.display = "block";
+      homeBusy = false; homeStopUI(false); stopMeter();
+      convo.auto = false; convo.on = false; updateConvoUI();
+    });
+  }
+
+  function endTurn(){
+    if(!homeBusy) return;
+    homeBusy = false;
+    homeStopUI(false);
+    try{ if(homeSR) homeSR.stop(); }catch(e){}
+    try{
+      if(homeRec && homeRec.state !== "inactive") homeRec.stop();
+      else { stopMeter(); handleChatHeard(homeTxt, {dur: 0, ts: Date.now(), hasAudio: false}); }
+    }catch(e){ stopMeter(); }
   }
 
   function homeMicPress(){
-    if(homeBusy){ homeStopAll(); return; }
-    homeBusy = true; homeTxt = "";
-    homeState("بتسجل… دوس تاني عشان تبعت");
-    homeStopUI(true);
-    faceListening();
-
-    // 1) always record the voice note (MediaRecorder) so the chat never depends on recognition
-    if(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder){
-      navigator.mediaDevices.getUserMedia({audio: true}).then(function(stream){
-        homeStream = stream; homeChunks = []; homeStart = Date.now();
-        homeRec = new MediaRecorder(stream);
-        homeRec.ondataavailable = function(e){ if(e.data && e.data.size) homeChunks.push(e.data); };
-        homeRec.onstop = function(){
-          var dur = (Date.now() - homeStart) / 1000;
-          try{ stream.getTracks().forEach(function(tr){ tr.stop(); }); }catch(e){}
-          var ts = Date.now();
-          if(homeChunks.length){
-            AUDIO[ts] = URL.createObjectURL(new Blob(homeChunks, {type: homeChunks[0].type || "audio/webm"}));
-          }
-          homeBusy = false; homeStopUI(false);
-          handleChatHeard(homeTxt, {dur: dur, ts: ts, hasAudio: !!homeChunks.length});
-        };
-        homeRec.start();
-        diagLog("recorder: started");
-      }).catch(function(e){
-        diagLog("recorder error: " + (e && e.name));
-        homeState("مش قادر أوصل للمايك: " + (e && e.name) + " — اكتب في الخانة اللي تحت");
-        var tb = document.getElementById("homeTypeBox");
-        if(tb) tb.style.display = "block";
-        homeBusy = false; homeStopUI(false);
-      });
-    } else {
-      diagLog("recorder unsupported");
-    }
-
-    // test hook only (?fake=1): feed a transcript as if the recognizer heard it
-    if(FAKE_HEARD.length){
-      var ft = FAKE_HEARD.shift();
-      setTimeout(function(){ homeTxt = ft + " "; homeState("سامع: " + ft); diagLog("fake heard: " + ft); }, 900);
-    }
-
-    // 2) try recognition in parallel; whatever it hears rides along with the voice note
-    if(SRClass){
-      try{
-        homeSR = new SRClass();
-        homeSR.lang = "en-US"; homeSR.continuous = false; homeSR.interimResults = true; homeSR.maxAlternatives = 1;
-        homeSR.onstart = function(){ diagLog("home onstart"); setExpression("asking"); };
-        homeSR.onresult = function(e){
-          for(var i = e.resultIndex; i < e.results.length; i++){ homeTxt += e.results[i][0].transcript + " "; }
-          homeState("سامع: " + homeTxt.trim().slice(0, 40));
-        };
-        homeSR.onerror = function(e){ diagLog("home onerror: " + e.error); };
-        homeSR.onend = function(){ diagLog("home onend (txt=" + (homeTxt || "-") + ")"); };
-        homeSR.start();
-        diagLog("home start() called");
-      }catch(e){ diagLog("home start throw: " + e.name); }
-    }
-    clearTimeout(window.__homeWatch);
-    window.__homeWatch = setTimeout(function(){
-      if(homeBusy && !homeChunks.length){ homeState("لو مش بيرد، دوس تاني عشان تبعت اللي اتسجل"); }
-    }, 12000);
+    if(homeBusy){ endTurn(); return; }
+    convo.auto = true; convo.on = true; convo.turns = 0;
+    updateConvoUI();
+    startRec(false);
   }
   if(document.getElementById("homeMic")) document.getElementById("homeMic").addEventListener("click", homeMicPress);
+
+  var _cs = document.getElementById("convoStop");
+  if(_cs) _cs.addEventListener("click", function(){
+    convo.on = false; convo.auto = false;
+    updateConvoUI();
+    if(homeBusy) endTurn();
+    homeState("وقفت المحادثة. دوس المايك لما تحب تكمل");
+  });
+
+  /* keep only the last thing Noor said on screen, drop the old voice note */
+  function trimChat(){
+    var lastNoor = null;
+    for(var i = chatLog.length - 1; i >= 0; i--){ if(chatLog[i].role === "noor"){ lastNoor = chatLog[i]; break; } }
+    chatLog = lastNoor ? [lastNoor] : [];
+    saveChat(); renderChat();
+  }
+
+  function afterNoorSpoke(heard){
+    if(!convo.on){ homeState("دوس واتكلم مع نور"); return; }
+    if(!heard){
+      convo.on = false; convo.auto = false; updateConvoUI();
+      homeState("مش سامعك. دوس المايك وجرب تاني");
+      return;
+    }
+    trimChat();
+    convo.turns++;
+    setTimeout(function(){ if(convo.on && !homeBusy) startRec(true); }, 600);
+  }
 
   function handleChatHeard(txt, voice){
     var clean = String(txt || "").trim();
@@ -2071,9 +2310,8 @@ var FACES = window.NOOR_FACES || {};
         homeState("نور بترد…");
         setTimeout(function(){
           faceSpeaking();
-          say(repV.en);
+          say(repV.en, function(){ afterNoorSpoke(!!clean); });
           setTimeout(function(){
-            homeState("دوس واتكلم مع نور");
             if(corrV.length) faceCorrect(1500); else faceHappy(1800);
           }, 2600);
         }, corrV.length ? 900 : 300);
@@ -2159,6 +2397,8 @@ var FACES = window.NOOR_FACES || {};
   /* test hook: only with ?fake=1, lets a test push transcripts instead of the mic */
   if(location.search.indexOf("fake=1") !== -1){
     window.__noorFake = function(txt){ FAKE_HEARD.push(String(txt)); };
+    window.__noorEndTurn = function(){ endTurn(); };
+    window.__noorConvo = function(){ return {on: convo.on, auto: convo.auto, turns: convo.turns, busy: homeBusy}; };
     window.__noorSpeakTest = function(text){
       setExpression("neutral");
       talking = true; startMouth();
