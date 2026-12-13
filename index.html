@@ -876,7 +876,6 @@ nav a.active svg{color:var(--red)}
     <div class="card aicard">
       <div class="k" style="font-weight:800">صوت نور</div>
       <p class="hint">دوس «اسمع» على كل صوت، وبعدين اختار اللي يعجبك. كل صوت بيتجرب مرة واحدة وبيتخزن على جهازك.</p>
-      <button class="btn ghost" id="ttsTest" type="button" style="margin:6px 0">جرّب صوت Leda</button>
       <div id="voiceList"></div>
       <div class="aistatus off" id="voiceCap">…</div>
     </div>
@@ -1173,14 +1172,14 @@ var FACES = window.NOOR_FACES || {};
   var TTS_QUOTA = false; /* 429 seen: stop asking Google again this session */
   var VOICE_SRC = VOICE_SRC_INIT || "callirrhoe"; /* his own voice, stored in localStorage */
   function voiceName(src){
-    return ({callirrhoe: "دافي", edge: "سلمى", device: "الجهاز", gemini: "دافي", net: "طبيعي"})[src] || "";
+    return ({callirrhoe: "دافٍ", edge: "سلمى", device: "الجهاز", gemini: "دافي", net: "طبيعي"})[src] || "";
   }
   function voiceStatus(){
     var el = document.getElementById("voiceNow");
     if(!el) return;
-    var src = (VOICE_PATH && voiceName(VOICE_PATH)) ? VOICE_PATH : VOICE_SRC;
-    var nm = voiceName(src);
-    el.textContent = nm ? ("صوت: " + nm) : "صوت: —";
+    /* v139: one label, no voice names. whether his own voice played or Salma stepped in silently,
+       the screen says the same thing. */
+    el.textContent = "صوت: دافٍ";
   }
   function speakBoth(en, ar, doneAll){
     var enV = localVoiceFor("en");
@@ -1245,7 +1244,7 @@ var FACES = window.NOOR_FACES || {};
     srcHead.textContent = "جرّب المصادر بنفسك — دوس «اسمع» واختار اللي يعجبك";
     box.appendChild(srcHead);
     var SOURCES = [
-      {id: "callirrhoe", name: "صوتي — دافي (سيرفر)", run: function(t, cb){
+      {id: "callirrhoe", name: "صوتي (دافٍ - سيرفر)", run: function(t, cb){
         workerTts(t, function(err, url){ if(url) playUrl(url, null); cb(err); }, "callirrhoe");
       }},
       {id: "net", name: "صوت من النت", run: function(t, cb){
@@ -1257,16 +1256,11 @@ var FACES = window.NOOR_FACES || {};
       {id: "gemini", name: "جوجل (دافي)", run: function(t, cb){
         if(!AI.key){ cb("محتاج مفتاح"); return; }
         ttsSay(t, AI.voice || "Callirrhoe", function(err, url){ if(url) playUrl(url, null); cb(err); });
-      }},
-      {id: "device", name: "صوت الجهاز", run: function(t, cb){
-        var v = pickArabicVoice();
-        if(!v){ cb("مفيش صوت عربي على الجهاز"); return; }
-        sayArabicDevice(t, function(){ cb(null); }, v);
       }}
     ];
     SOURCES.forEach(function(src){
       var row = document.createElement("div");
-      row.className = "vrow";
+      row.className = "vrow" + (VOICE_SRC === src.id ? " sel" : "");
       var nm = document.createElement("div");
       nm.className = "vname";
       nm.textContent = src.name;
@@ -1349,10 +1343,11 @@ var FACES = window.NOOR_FACES || {};
       box.appendChild(row);
     });
 
-    /* the phone's own voices: these work with no key at all */
+    /* v139: the phone's own voices sit at the very end, under a small heading, marked as not recommended */
     var dh = document.createElement("div");
     dh.className = "vgroup";
-    dh.textContent = "أصوات موبايلك — شغالة من غير مفتاح";
+    dh.style.cssText = "font-size:11px;font-weight:700;opacity:.6;margin-top:16px";
+    dh.textContent = "أصوات الجهاز — مش مستحسن";
     box.appendChild(dh);
     var all = deviceVoices();
     var ars = all.filter(function(x){ return /^ar/i.test(x.lang || ""); });
@@ -3688,16 +3683,16 @@ var FACES = window.NOOR_FACES || {};
   var FORCE_LANG = ""; /* "" = decide from what was actually said */
   var VOICE_SRC_INIT = (function(){
     var v = "";
-    try{ v = localStorage.getItem("noor.voicesrc.v1") || ""; }catch(e){ return ""; }
-    /* the phone speaks. cloud voices stay in the list for manual choice only. this runs once. */
+    try{ v = localStorage.getItem("noor.voicesrc.v1") || ""; }catch(e){ return "callirrhoe"; }
+    /* v139: his own voice (callirrhoe) is the hard default. no saved pick means callirrhoe,
+       and any older pick moves to it once, through the v7 migration. after that, manual choice stands. */
     try{
-      if(v !== "callirrhoe" && !localStorage.getItem("noor.voicesrc.mig.v6")){
-        localStorage.setItem("noor.voicesrc.mig.v6", "1");
-        localStorage.setItem("noor.voicesrc.v1", "callirrhoe");
-        v = "callirrhoe";
+      if(!localStorage.getItem("noor.voicesrc.mig.v7")){
+        localStorage.setItem("noor.voicesrc.mig.v7", "1");
+        if(v !== "callirrhoe"){ localStorage.setItem("noor.voicesrc.v1", "callirrhoe"); v = "callirrhoe"; }
       }
     }catch(e){}
-    return v;
+    return v || "callirrhoe";
   })();
   function detectLang(text){
     if(FORCE_LANG) return FORCE_LANG;
