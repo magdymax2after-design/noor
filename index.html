@@ -12,6 +12,7 @@
 
 
 
+
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -513,7 +514,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v113</div>
+  <div class="buildtag" id="buildTag">v114</div>
 </header>
 
 <main>
@@ -807,6 +808,7 @@ nav a.active svg{color:var(--red)}
   <!-- ================= ABOUT ================= -->
   <section class="screen" data-screen="about" id="sc-about">
     <div id="aiNoKeyBanner" class="keybanner">مفيش مفتاح — نور هترد من غير عقل. الصق المفتاح هنا</div>
+    <button class="btn" id="voicesJump" type="button" style="width:100%;margin:0 0 12px">🎧 جرّب الأصوات</button>
     <div class="about-head">
       <img data-face="1" alt="نور">
       <h2>نور</h2>
@@ -1431,6 +1433,11 @@ var FACES = window.NOOR_FACES || {};
     });
     paint();
   })();
+  var _vj = document.getElementById("voicesJump");
+  if(_vj) _vj.addEventListener("click", function(){
+    var box = document.getElementById("voiceList");
+    if(box){ try{ box.scrollIntoView({behavior: "smooth", block: "center"}); }catch(e){} }
+  });
   var _ttsTest = document.getElementById("ttsTest");
   if(_ttsTest) _ttsTest.addEventListener("click", function(){
     var info = document.getElementById("ttsInfo");
@@ -2113,7 +2120,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v113";
+  var BUILD = "v114";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
@@ -3067,14 +3074,15 @@ var FACES = window.NOOR_FACES || {};
   }
   /* Microsoft Edge neural voices over WebSocket: free, unlimited, natural Arabic (Salma).
      Falls back silently to the next path if Microsoft refuses the connection. */
-  var EDGE_DEAD = false, EDGE_LABEL = "";
+  var EDGE_FAILS = 0, EDGE_RETRY_AT = 0, EDGE_LABEL = "";
   var EDGE_TOKEN = "6A5AA1D4EAFF4E9FB37E23D68491D6F4";
   function edgeVoiceFor(text){
     return /[\u0600-\u06FF]/.test(String(text || "")) ? "ar-EG-SalmaNeural" : "en-US-AriaNeural";
   }
   function edgeTts(text, cb){
-    if(EDGE_DEAD){ cb("edge off"); return; }
-    if(!window.WebSocket || !window.crypto || !crypto.subtle){ EDGE_DEAD = true; cb("edge unsupported"); return; }
+    /* never judge a voice source from one network: try again, and only pause briefly after real failures */
+    if(EDGE_FAILS >= 3 && Date.now() < EDGE_RETRY_AT){ cb("edge paused"); return; }
+    if(!window.WebSocket || !window.crypto || !crypto.subtle){ EDGE_FAILS++; EDGE_RETRY_AT = Date.now() + 300000; cb("edge unsupported"); return; }
     var voice = edgeVoiceFor(text);
     var lang = /^ar/.test(voice) ? "ar-EG" : "en-US";
     var secs = Math.floor(Date.now() / 1000) + 11644473600;
@@ -3090,14 +3098,14 @@ var FACES = window.NOOR_FACES || {};
         if(finished) return; finished = true;
         if(timer) clearTimeout(timer);
         try{ if(ws) ws.close(); }catch(e){}
-        if(err){ EDGE_DEAD = true; diagLog("edge: " + err); cb(err); return; }
+        if(err){ EDGE_FAILS++; EDGE_RETRY_AT = Date.now() + 300000; diagLog("edge: " + err); cb(err); return; }
         var blob = new Blob(parts, {type: "audio/mpeg"});
-        if(!blob.size){ EDGE_DEAD = true; diagLog("edge: empty"); cb("edge empty"); return; }
+        if(!blob.size){ EDGE_FAILS++; EDGE_RETRY_AT = Date.now() + 300000; diagLog("edge: empty"); cb("edge empty"); return; }
         EDGE_LABEL = /^ar/.test(voice) ? "سلمى (مصري)" : "Aria (إنجليزي)";
         diagLog("edge ok " + voice + " bytes=" + blob.size);
         cb(null, URL.createObjectURL(blob));
       }
-      try{ ws = new WebSocket(url); }catch(e){ EDGE_DEAD = true; cb("edge ws"); return; }
+      try{ ws = new WebSocket(url); }catch(e){ EDGE_FAILS++; EDGE_RETRY_AT = Date.now() + 300000; cb("edge ws"); return; }
       ws.binaryType = "arraybuffer";
       ws.onopen = function(){
         var ts = new Date().toISOString();
@@ -3123,8 +3131,8 @@ var FACES = window.NOOR_FACES || {};
       };
       ws.onerror = function(){ fin("edge ws error"); };
       ws.onclose = function(e){ if(!finished) fin("edge closed " + (e && e.code)); };
-      timer = setTimeout(function(){ fin("edge timeout"); }, 7000);
-    }).catch(function(){ EDGE_DEAD = true; cb("edge crypto"); });
+      timer = setTimeout(function(){ fin("edge timeout"); }, 4000);
+    }).catch(function(){ EDGE_FAILS++; EDGE_RETRY_AT = Date.now() + 300000; cb("edge crypto"); });
   }
   function ttsChain(text, cb){
     edgeTts(text, function(err, url){
