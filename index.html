@@ -427,7 +427,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v58</div>
+  <div class="buildtag" id="buildTag">v60</div>
 </header>
 
 <main>
@@ -1500,7 +1500,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v58";
+  var BUILD = "v60";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
@@ -1944,6 +1944,12 @@ var FACES = window.NOOR_FACES || {};
   var CHATKEY = "noor.chat.v1";
   var REPLIES = {
     greet: [
+      {en: "Hello! How are you today?", ar: "أهلًا! إنت عامل إيه النهاردة؟"},
+      {en: "Hi! Nice to hear you.", ar: "أهلًا! حلو إني سامعاك."},
+      {en: "Hey! I am here. How are you?", ar: "أهلًا! أنا هنا. إنت عامل إيه؟"},
+      {en: "Good morning! Did you sleep well?", ar: "صباح النور! نمت كويس؟"},
+      {en: "Good evening! How was your day?", ar: "مساء النور! يومك كان إيه؟"},
+      {en: "Hello! What would you like to talk about?", ar: "أهلًا! عايز نتكلم في إيه؟"},
       {en: "Hello! How is your day going?", ar: "أهلًا! يومك عامل إيه؟"},
       {en: "Hi there. Nice to meet you.", ar: "أهلًا بيك. تشرفت بمعرفتك."},
       {en: "Hey! I am happy you are here.", ar: "أهلًا! مبسوطة إنك هنا."},
@@ -2037,6 +2043,34 @@ var FACES = window.NOOR_FACES || {};
       {en: "Twenty is a good number. What about thirty?", ar: "عشرين رقم حلو. وتلاتين؟"},
       {en: "Let us count together: one, two, three.", ar: "خلينا نعد مع بعض: واحد، اتنين، تلاتة."}
     ],
+    greetHi: [
+      {en: "Hi! How are you?", ar: "أهلًا! إنت عامل إيه؟"},
+      {en: "Hello! Nice to hear you.", ar: "أهلًا! حلو إني سامعاك."},
+      {en: "Hey! I am here. How are you?", ar: "أهلًا! أنا هنا. إنت عامل إيه؟"}
+    ],
+    greetMorning: [
+      {en: "Good morning! Did you sleep well?", ar: "صباح النور! نمت كويس؟"},
+      {en: "Good morning! Nice to see you today.", ar: "صباح النور! حلو إنك معايا النهاردة."}
+    ],
+    greetEvening: [
+      {en: "Good evening! How was your day?", ar: "مساء النور! يومك كان إيه؟"},
+      {en: "Good evening! I am happy you are here.", ar: "مساء النور! مبسوطة إنك هنا."}
+    ],
+    greetHow: [
+      {en: "I am fine, thank you. How are you?", ar: "أنا كويسة، شكرًا. وإنت عامل إيه؟"},
+      {en: "I am very well. And you?", ar: "أنا تمام خالص. وإنت؟"},
+      {en: "I am good. Thank you for asking.", ar: "أنا كويسة. شكرًا إنك سألت."}
+    ],
+    thanks: [
+      {en: "You are welcome.", ar: "العفو."},
+      {en: "You are welcome. I am happy to help.", ar: "العفو. أنا مبسوطة إني أساعدك."},
+      {en: "No problem at all.", ar: "ولا يهمك خالص."}
+    ],
+    name: [
+      {en: "My name is Noor. What is your name?", ar: "اسمي نور. واسمك إيه؟"},
+      {en: "I am Noor, your English teacher. And you?", ar: "أنا نور، مدرّسة الإنجليزي. وإنت؟"},
+      {en: "Noor. Nice to meet you. What is your name?", ar: "نور. تشرفت بمعرفتك. اسمك إيه؟"}
+    ],
     bye: [
       {en: "Goodbye! See you next time.", ar: "مع السلامة! أشوفك المرة الجاية."},
       {en: "Thank you for talking with me today.", ar: "شكرًا إنك اتكلمت معايا النهاردة."},
@@ -2059,11 +2093,13 @@ var FACES = window.NOOR_FACES || {};
     ]
   };
   var REPLY_RULES = [
-    {bank: "bye",      re: /\b(bye|goodbye|good night|goodnight|see you|see ya|talk later|thanks|thank you|shukran)\b/},
-    {bank: "greet",    re: /^(hi|hello|hey|hiya|good morning|good evening|good afternoon|morning|evening)\b/},
+    {bank: "greet",    re: /\b(hi|hello|hallo|hey|hiya|good morning|good evening|good afternoon|how are you|how do you do|what is up|whats up)\b/},
+    {bank: "bye",      re: /\b(bye|goodbye|good night|goodnight|see you|see ya|talk later|salam)\b/},
+    {bank: "thanks",   re: /\b(thanks|thank you|thank u|shukran)\b/},
+    {bank: "name",     re: /\b(your name|who are you|what should i call you)\b/},
     {bank: "intro",    re: /\b(my name is|call me|nice to meet you|how old|years old|my age|i am from|i live in)\b/},
-    {bank: "numbers",  re: /\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|sixty|hundred|thousand|number|numbers|age)\b/},
     {bank: "family",   re: /\b(family|mother|father|mom|mum|dad|wife|husband|son|daughter|brother|sister|sisters|brothers|kids|kid|children|child|baby|married|uncle|aunt|cousin)\b/},
+    {bank: "numbers",  re: /\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|sixty|hundred|thousand|number|numbers|age)\b/},
     {bank: "work",     re: /\b(work|works|working|worked|job|jobs|office|company|business|manager|boss|colleague|colleagues|shift|factory|salary|engineer|nurse|doctor|teacher|sales|marketing|accountant|driver|pharmacy|pharmacist)\b/},
     {bank: "food",     re: /\b(eat|eats|eating|ate|food|lunch|dinner|breakfast|cook|cooking|cooked|restaurant|coffee|tea|bread|rice|chicken|meat|hungry|delicious|tasty|pizza|sweet|salty|kitchen|water|juice)\b/},
     {bank: "travel",   re: /\b(travel|travelling|traveling|trip|holiday|holidays|vacation|airport|flight|plane|hotel|beach|sea|cairo|alexandria|egypt|giza|luxor|aswan|visit|visited|tour|abroad)\b/},
@@ -2186,6 +2222,11 @@ var FACES = window.NOOR_FACES || {};
 
   function pickReply(text){
     var low = String(text || "").toLowerCase().replace(/[.,!;:]+/g, " ").replace(/\s+/g, " ").trim();
+    /* a greeting always wins, and the answer matches the greeting itself */
+    if(/\bgood morning\b/.test(low)) return pickFromBank("greetMorning");
+    if(/\b(good evening|good afternoon|good night)\b/.test(low)) return pickFromBank("greetEvening");
+    if(/\b(how are you|how do you do|how is it going|how are things)\b/.test(low)) return pickFromBank("greetHow");
+    if(/\b(hi|hello|hallo|hey|hiya)\b/.test(low)) return pickFromBank("greetHi");
     for(var i = 0; i < REPLY_RULES.length; i++){
       if(REPLY_RULES[i].re.test(low)) return pickFromBank(REPLY_RULES[i].bank);
     }
@@ -2379,19 +2420,15 @@ var FACES = window.NOOR_FACES || {};
                 : (corrV.length ? pickFrom(REPLIES.fix) : pickReply(clean));
       chatLog.push({role: "noor", en: repV.en, ar: repV.ar, fix: fixV, ts: Date.now()});
       saveChat(); renderChat();
-      homeState("بتفكر…");
+      homeState("نور بترد…");
       faceThinking();
       setTimeout(function(){
-        if(corrV.length){ faceCorrect(900); }
-        homeState("نور بترد…");
+        faceSpeaking();
+        say(repV.en, function(){ afterNoorSpoke(!!clean); });
         setTimeout(function(){
-          faceSpeaking();
-          say(repV.en, function(){ afterNoorSpoke(!!clean); });
-          setTimeout(function(){
-            if(corrV.length) faceCorrect(1500); else faceHappy(1800);
-          }, 2600);
-        }, corrV.length ? 900 : 300);
-      }, 700);
+          if(corrV.length) faceCorrect(1500); else faceHappy(1800);
+        }, 2600);
+      }, 120);
       return;
     }
     if(!clean) return;
@@ -2551,4 +2588,4 @@ var FACES = window.NOOR_FACES || {};
 })();
 </script>
 </body>
-                          </html>
+  </html>
