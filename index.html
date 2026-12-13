@@ -497,7 +497,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v91</div>
+  <div class="buildtag" id="buildTag">v92</div>
 </header>
 
 <main>
@@ -1685,8 +1685,13 @@ var FACES = window.NOOR_FACES || {};
      Path 2 of the voice chain: Gemini TTS -> this -> the device voice. */
   var GT_STATE = 0; /* 0 untried, 1 works, 2 blocked */
   var gtAudioEl = null;
-  function gtUrl(t){
-    return "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ar&q=" + encodeURIComponent(t);
+  function gtCandidates(t){
+    var e = encodeURIComponent(t);
+    return [
+      "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ar&q=" + e,
+      "https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=ar&q=" + e,
+      "https://translate.google.com/translate_tts?ie=UTF-8&client=gtx&tl=ar&ttsspeed=1&total=1&idx=0&textlen=" + t.length + "&q=" + e
+    ];
   }
   function gtChunks(t){
     var s = String(t || "").replace(/\s+/g, " ").trim();
@@ -1708,13 +1713,18 @@ var FACES = window.NOOR_FACES || {};
     function ok(){ if(ended) return; ended = true; if(guard) clearTimeout(guard); GT_STATE = 1; if(onDone) onDone(); }
     function next(){
       if(i >= parts.length){ ok(); return; }
-      var a = new Audio(gtUrl(parts[i++]));
-      gtAudioEl = a;
-      a.onended = next;
-      a.onerror = fail;
-      var p = null;
-      try{ p = a.play(); }catch(e){ fail(); return; }
-      if(p && p.catch) p.catch(fail);
+      var cands = gtCandidates(parts[i++]), cj = 0;
+      function tryNext(){
+        if(cj >= cands.length){ fail(); return; }
+        var a = new Audio(cands[cj++]);
+        gtAudioEl = a;
+        a.onended = next;
+        a.onerror = tryNext;
+        var p = null;
+        try{ p = a.play(); }catch(e){ tryNext(); return; }
+        if(p && p.catch) p.catch(tryNext);
+      }
+      tryNext();
     }
     guard = setTimeout(fail, 6000 + String(text).length * 220);
     next();
@@ -1930,7 +1940,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v91";
+  var BUILD = "v92";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
