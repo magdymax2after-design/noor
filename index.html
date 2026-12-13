@@ -604,22 +604,26 @@ nav a.active svg{color:var(--red)}
 #sc-home .hero .stage{
   position:absolute;top:0;bottom:0;left:50%;right:auto;height:100%;aspect-ratio:9/16;
   overflow:hidden;                     /* v143: the zoom crops here, never outside the portrait */
-  --fig-s:1.60;                        /* v145: the frame is her mid-thigh to the top of her hair */
+  --fig-s:1.53;                        /* v5 art is 4.4% bigger, so 1.53 matches the v144 crop */
   --fig-o:50% 0%;                      /* top stays put, the crop eats the legs */
+  --fig-y:5px;                         /* a little air above her hair */
   width:var(--stage-w, 100%);transform:translateX(-50%);
 }
 #sc-home .hero .stage .fig{
   position:absolute;inset:0;
-  transform:scale(var(--fig-s, 1.60));
+  transform:translateY(var(--fig-y, 0px)) scale(var(--fig-s, 1.53));
   transform-origin:var(--fig-o, 50% 0%);
   will-change:transform;
 }
 #sc-home .hero .face .patch{
   position:absolute;display:block;background-repeat:no-repeat;background-size:600% 300%;
   background-position:0% 0%;pointer-events:none;z-index:4;
-  /* v141: feather the patch's top/bottom edge so the cut line doesn't read on the cheeks */
-  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 8%,#000 92%,transparent 100%);
-  mask-image:linear-gradient(180deg,transparent 0,#000 8%,#000 92%,transparent 100%);
+  /* v145: feather all four edges. The v5 sprite cells are rendered separately from the base
+     frame, so their hair/shirt corners differ by a few levels and read as a box on the cheeks.
+     Two crossing gradients keep the lips fully opaque and fade every edge to nothing. */
+  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 18%,#000 70%,transparent 100%),linear-gradient(90deg,transparent 0,#000 16%,#000 84%,transparent 100%);
+  mask-image:linear-gradient(180deg,transparent 0,#000 18%,#000 70%,transparent 100%),linear-gradient(90deg,transparent 0,#000 16%,#000 84%,transparent 100%);
+  -webkit-mask-composite:source-in;mask-composite:intersect;
 }
 #sc-home .hero .stage .lyr{object-fit:cover;object-position:top center}
 
@@ -1098,7 +1102,7 @@ html:has(body.on-home){overflow:hidden}
     </div>
 
     <p class="hint">نور مساعدة للتعلم والتمرين. مش بديل عن مدرس بشري، ومفيش وعود بحفظ الإنجليزي في مدة معينة.</p>
-    <p class="hint" id="buildTag" style="text-align:center;opacity:.75">v144</p>
+    <p class="hint" id="buildTag" style="text-align:center;opacity:.75">v145</p>
 
     <details class="card aicard">
       <summary class="k" style="font-weight:800;cursor:pointer">إعدادات متقدمة — مفتاح جوجل (اختياري)</summary>
@@ -1814,7 +1818,8 @@ var FACES = window.NOOR_FACES || {};
   var faceBase = $("faceBase"), faceMouth = $("faceMouth"), faceBlink = $("faceBlink"), faceHair = $("faceHair");
   var expression = "neutral", mouthState = "closed";
   var mouthTimer = null, blinkTimer = null, talking = false, mouthStep = 0;
-  var MOUTH_RECT = {l:"41.667%", t:"12.500%", w:"17.593%", h:"6.250%"};  /* v141: measured on the 1080x1920 frame */
+  var MOUTH_RECT = {l:"41.296%", t:"12.656%", w:"18.333%", h:"6.510%"};  /* v5: measured on the 1080x1920 frame */
+  var EYES_RECT_V5 = {l:"37.037%", t:"8.333%", w:"20.370%", h:"4.167%"};
   var EYES_RECT  = {l:"33.2661%", t:"16.6667%", w:"36.2903%", h:"22.2222%"};
 
   function place(el, r){
@@ -1932,12 +1937,12 @@ var FACES = window.NOOR_FACES || {};
   };
   /* v141: the full-body art pack — six 1080x1920 bases, one mouth sprite (6 expressions x mid/open/laugh) */
   STAGE.bases = {
-    neutral: "noor-neutral.jpg",
-    smile: "noor-smile.jpg",
-    thinking: "noor-thinking.jpg",
-    correcting: "noor-correcting.jpg",
-    encouraging: "noor-encouraging.jpg",
-    asking: "noor-asking.jpg"
+    neutral: "noor-base.jpg",
+    smile: "noor-base.jpg",
+    thinking: "noor-base.jpg",
+    correcting: "noor-base.jpg",
+    encouraging: "noor-base.jpg",
+    asking: "noor-base.jpg"
   };
   STAGE.mouthSheet = "noor-mouth.webp";
   var ART_MOUTH_COLS = ["neutral", "smile", "thinking", "correcting", "encouraging", "asking"];
@@ -2576,7 +2581,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v144";
+  var BUILD = "v145";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
