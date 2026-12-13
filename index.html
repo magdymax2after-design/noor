@@ -24,6 +24,7 @@
 
 
 
+
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -1286,7 +1287,7 @@ var FACES = window.NOOR_FACES || {};
     });
     var gh = document.createElement("div");
     gh.className = "vgroup";
-    gh.textContent = AI.key ? "أصوات Leda" : "أصوات Leda — محتاجة مفتاح";
+    gh.textContent = AI.key ? "أصوات جوجل" : "أصوات جوجل — محتاجة مفتاح";
     box.appendChild(gh);
     VOICES.forEach(function(v){
       var row = document.createElement("div");
@@ -2160,7 +2161,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v125";
+  var BUILD = "v126";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
@@ -3155,7 +3156,7 @@ var FACES = window.NOOR_FACES || {};
   function fpTts(text, cb){
     var parts = fpSplit(text);
     if(parts.length > 4) parts = [{lang: /[\u0600-\u06FF]/.test(text) ? "ar" : "en", text: String(text)}];
-    var settled = false, timer = setTimeout(function(){ if(settled) return; settled = true; cb("fp timeout"); }, 14000);
+    var settled = false, timer = setTimeout(function(){ if(settled) return; settled = true; cb("fp timeout"); }, 5000);
     function fin(err, url){ if(settled) return; settled = true; clearTimeout(timer); cb(err, url); }
     Promise.all(parts.map(function(p){ return fpOne(p.text, p.lang === "ar" ? FP_AR : FP_EN); })).then(function(blobs){
       var total = 0;
@@ -3251,12 +3252,20 @@ var FACES = window.NOOR_FACES || {};
       return;
     }
     if(src === "gemini"){
-      if(!AI.key){ NET_FIRST = true; cb(null, null, "device"); return; }
+      function salmaFallback(){
+        /* second road to a warm Egyptian voice: the free server, silent, 5s cap */
+        fpTts(text, function(e2, u2){
+          if(!e2 && u2){ cb(null, u2, "edge"); return; }
+          diagLog("salma fallback unavailable: " + e2);
+          NET_FIRST = true;
+          cb(null, null, "device");
+        });
+      }
+      if(!AI.key){ salmaFallback(); return; }
       ttsSay(text, AI.voice || "Callirrhoe", function(e, u){
         if(!e && u){ cb(null, u, "gemini"); return; }
-        diagLog("leda voice unavailable: " + e);
-        NET_FIRST = true;
-        cb(null, null, "device");
+        diagLog("gemini voice unavailable: " + e);
+        salmaFallback();
       });
       return;
     }
@@ -3302,7 +3311,7 @@ var FACES = window.NOOR_FACES || {};
       if(blob){ cb(null, URL.createObjectURL(blob), true); return; }
       if(TTS_QUOTA){ cb("quota"); return; }
       if(ttsUsed() >= TTS_DAYCAP){ cb("daycap"); return; }
-      if(TTS_API === "gen"){ ttsSayGem(text, voice, cb); return; }
+      ttsSayGem(text, voice, cb); return; /* the styled request is off for now */
       ttsInteractions(text, voice, function(e2, b64, mime){
         if(!e2 && b64){
           TTS_API = "interactions";
