@@ -29,6 +29,7 @@
 
 
 
+
 <html lang="ar" dir="rtl">
 <head>
   <meta name="referrer" content="no-referrer">
@@ -532,7 +533,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v130</div>
+  <div class="buildtag" id="buildTag">v131</div>
 </header>
 
 <main>
@@ -1909,26 +1910,28 @@ var FACES = window.NOOR_FACES || {};
   var WK_AR = "ar-EG-SalmaNeural";
   var WK_EN = "en-US-AriaNeural";
   function workerOne(text, voice){
+    var ct = "audio/mpeg";
     return fetch(WK_URL + "?voice=" + encodeURIComponent(voice) + "&text=" + encodeURIComponent(text))
       .then(function(r){
         if(!r.ok) throw new Error("worker http " + r.status);
+        ct = r.headers.get("content-type") || ct;
         return r.arrayBuffer();
       }).then(function(b){
         if(!b || b.byteLength < 1200) throw new Error("worker short " + (b ? b.byteLength : 0));
-        return new Blob([b], {type: "audio/mpeg"});
+        return new Blob([b], {type: ct.split(";")[0].trim()});
       });
   }
-  function workerTts(text, cb){
+    function workerTts(text, cb){
     var parts = fpSplit(text);
     if(parts.length > 4) parts = [{lang: /[\u0600-\u06FF]/.test(text) ? "ar" : "en", text: String(text)}];
-    var settled = false, timer = setTimeout(function(){ if(settled) return; settled = true; cb("worker timeout"); }, 4000);
+    var settled = false, timer = setTimeout(function(){ if(settled) return; settled = true; cb("worker timeout"); }, 8000);
     function fin(e, u){ if(settled) return; settled = true; clearTimeout(timer); cb(e, u); }
     Promise.all(parts.map(function(p){ return workerOne(p.text, p.lang === "ar" ? WK_AR : WK_EN); })).then(function(blobs){
       var total = 0;
       for(var i = 0; i < blobs.length; i++) total += blobs[i].size;
       if(!total){ fin("worker empty"); return; }
       diagLog("worker voice ok parts=" + blobs.length + " bytes=" + total);
-      fin(null, URL.createObjectURL(new Blob(blobs, {type: "audio/mpeg"})));
+      fin(null, URL.createObjectURL(new Blob(blobs, {type: blobs[0].type || "audio/mpeg"})));
     }).catch(function(e){ diagLog("worker voice failed: " + e); fin(String(e && e.message || e)); });
   }
 function gtCandidates(t, lang){
@@ -2193,7 +2196,7 @@ function gtCandidates(t, lang){
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v130";
+  var BUILD = "v131";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
