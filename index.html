@@ -1116,7 +1116,7 @@ html:has(body.on-home){overflow:hidden}
     </div>
 
     <p class="hint">نور مساعدة للتعلم والتمرين. مش بديل عن مدرس بشري، ومفيش وعود بحفظ الإنجليزي في مدة معينة.</p>
-    <p class="hint" id="buildTag" style="text-align:center;opacity:.75">v149</p>
+    <p class="hint" id="buildTag" style="text-align:center;opacity:.75">v150</p>
 
     <details class="card aicard">
       <summary class="k" style="font-weight:800;cursor:pointer">إعدادات متقدمة — مفتاح جوجل (اختياري)</summary>
@@ -2217,7 +2217,7 @@ var FACES = window.NOOR_FACES || {};
       for(var i = 0; i < data.length; i++){ var v = (data[i] - 128) / 128; sum += v * v; }
       var rms = Math.sqrt(sum / data.length);
       mouthFromLevel(rms);
-      bodyFromLevel(rms);   /* v146: the same level drives the body scale */
+      applyMotion(rms);   /* v146/v150: the same level drives the body scale */
     }, 50);
   }
   function stopMouthAnalyser(){
@@ -2229,8 +2229,10 @@ var FACES = window.NOOR_FACES || {};
      sway +-3px and tilt +-0.6deg on a 2.4s loop while she speaks, +-1px when idle,
      and the scale also follows the real audio level from the same analyser as the mouth. */
   var figEl = null, bodyLevel = 0, bodyPhase = 0, bodyLast = 0, bodyLevelAt = 0, bodyReduce = false;
+  var motionAmt = 0;   /* 0 = idle, 1 = full sway; lerped so the body settles instead of snapping */
   try{ bodyReduce = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); }catch(e){}
-  function bodyFromLevel(rms){
+  /* v150: one entry point for every source of motion — Noor's own voice and the user's mic. */
+  function applyMotion(rms){
     var t = (rms - 0.01) / 0.12;
     if(t < 0) t = 0;
     if(t > 1) t = 1;
@@ -2244,15 +2246,18 @@ var FACES = window.NOOR_FACES || {};
     if(dt > 0.25) dt = 0.25;
     if(!figEl) figEl = document.getElementById("stageFig");
     if(figEl && !bodyReduce){
-      var speaking = (faceMode === "speaking");
-      var period = speaking ? 2.4 : 6.0;
+      /* v150: talking and listening use the same movement; only the source of the level differs.
+         motionAmt eases in and out, so the body settles back to the idle sway instead of snapping. */
+      var active = (faceMode === "speaking" || faceMode === "listening");
+      motionAmt += ((active ? 1 : 0) - motionAmt) * Math.min(1, dt * 4);
+      var period = 6.0 - 3.6 * motionAmt;
       bodyPhase = (bodyPhase + dt / period) % 1;
       var w = 2 * Math.PI * bodyPhase;
-      var mx = Math.sin(w) * (speaking ? 3 : 1);
-      var rot = speaking ? Math.sin(w + Math.PI / 4) * 0.6 : 0;
+      var mx = Math.sin(w) * (1 + 2 * motionAmt);
+      var rot = Math.sin(w + Math.PI / 4) * 0.6 * motionAmt;
       if(Date.now() - bodyLevelAt > 200) bodyLevel += (0 - bodyLevel) * 0.15;
       var breath = 0.5 - 0.5 * Math.cos(w);
-      var ms = speaking ? (1 + 0.015 * breath + 0.02 * bodyLevel) : 1;
+      var ms = 1 + (0.015 * breath + 0.02 * bodyLevel) * motionAmt;
       figEl.style.setProperty("--fig-mx", mx.toFixed(2) + "px");
       figEl.style.setProperty("--fig-rot", rot.toFixed(2) + "deg");
       figEl.style.setProperty("--fig-ms", ms.toFixed(4));
@@ -2634,7 +2639,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v149";
+  var BUILD = "v150";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
@@ -4673,13 +4678,63 @@ var COURSE = [
         asrRec = new MediaRecorder(stream);
         asrRec.ondataavailable = function(e){ if(e.data && e.data.size) asrChunks.push(e.data); };
         asrRec.start(250);
+        micMotionStart(stream);          /* v150: her body follows the user's voice */
         diagLog("asr rec start");
       }catch(e){ asrRec = null; diagLog("asr rec throw: " + e.name); }
     }).catch(function(e){ diagLog("asr rec denied: " + (e && e.name)); });
   }
+  /* ---------- v150: she moves with the user's voice while he talks ----------
+     Same AnalyserNode approach as the TTS path, but on the MediaRecorder stream that already
+     exists. fftSize 256 and getByteTimeDomainData, read once per frame, no timers. */
+  var micCtx = null, micAn = null, micBuf = null, micRAF = 0, listenMouth = "closed";
+  function micLoop(){
+    micRAF = requestAnimationFrame(micLoop);
+    if(!micAn || !micBuf) return;
+    /* her own voice owns the body while she speaks: the mic has no say then */
+    if(faceMode === "speaking"){ return; }
+    try{ micAn.getByteTimeDomainData(micBuf); }catch(e){ return; }
+    var sum = 0;
+    for(var i = 0; i < micBuf.length; i++){ var v = (micBuf[i] - 128) / 128; sum += v * v; }
+    var rms = Math.sqrt(sum / micBuf.length);
+    applyMotion(rms);
+    listenMouthFrom(rms);
+  }
+  /* listening lips: about a third of the speaking range, so she reads as listening, not talking */
+  function listenMouthFrom(rms){
+    if(faceMode === "speaking") return;
+    var st = (rms > 0.075) ? "mid" : "closed";
+    if(st === listenMouth) return;
+    listenMouth = st;
+    setMouth(st);
+  }
+  function micMotionStart(stream){
+    micMotionStop();
+    if(!stream) return;
+    try{
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if(!AC) return;
+      micCtx = new AC();
+      if(micCtx.state === "suspended"){ try{ micCtx.resume(); }catch(e){} }
+      var src = micCtx.createMediaStreamSource(stream);
+      micAn = micCtx.createAnalyser();
+      micAn.fftSize = 256;
+      micAn.smoothingTimeConstant = 0.5;
+      src.connect(micAn);
+      micBuf = new Uint8Array(micAn.fftSize);
+      micLoop();
+      diagLog("mic motion start");
+    }catch(e){ diagLog("mic motion fail: " + (e && e.name)); micMotionStop(); }
+  }
+  function micMotionStop(){
+    if(micRAF){ cancelAnimationFrame(micRAF); micRAF = 0; }
+    micAn = null; micBuf = null;
+    if(micCtx){ try{ micCtx.close(); }catch(e){} micCtx = null; }
+    if(listenMouth !== "closed"){ listenMouth = "closed"; if(faceMode !== "speaking") setMouth("closed"); }
+  }
   function asrRecStop(cb){
     var rec = asrRec; asrRec = null;
     function done(){
+      micMotionStop();                   /* v150: close the mic AudioContext, settle to idle */
       try{ if(asrStream) asrStream.getTracks().forEach(function(t){ t.stop(); }); }catch(e){}
       asrStream = null;
       var blob = asrChunks.length ? new Blob(asrChunks, {type: asrChunks[0].type || "audio/webm"}) : null;
