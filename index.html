@@ -535,13 +535,20 @@ nav a.active svg{color:var(--red)}
 
 /* ================= v140: the portrait fills the phone screen (Praktika-style) ================= */
 #sc-home.active{
-  margin:0 -14px -6px;                 /* edge to edge: no white card, no frame, no gutter */
-  height:calc(100dvh - var(--topbar-h, 57px));
+  margin:0 -14px 0;                    /* edge to edge: no white card, no frame, no gutter */
+  /* v142: home is exactly one screen tall. it takes what the sticky topbar leaves (flex:1) and the
+     fixed nav's height is reserved as padding, so the page never scrolls (no scrollbar) and the
+     portrait ends above the nav instead of running under it. */
+  flex:1 1 auto;min-height:0;height:auto;
+  padding-bottom:var(--nav-h, 80px);
   display:flex;flex-direction:column;
-  overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;
+  overflow:hidden;
 }
+/* v142: the blocks that used to sit under the portrait (write box, install CTA, «حركة أقل») lived below
+   the fold and were what made the page scroll. the portrait owns the screen now; the voice label stays. */
+#sc-home.active > :not(.hero):not(#voiceNow):not(#chatErr){display:none}
 #sc-home .hero{
-  position:relative;flex:0 0 auto;height:100%;min-height:0;
+  position:relative;flex:1 1 auto;height:auto;min-height:0;
   border-radius:0;box-shadow:none;overflow:hidden;background:#8C8C8C;
 }
 #sc-home .hero .face{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto}
@@ -574,7 +581,7 @@ nav a.active svg{color:var(--red)}
 /* the bubbles sit on the portrait, not under it */
 #sc-home .hero #chatLog{
   position:absolute;left:10px;right:10px;top:auto;z-index:6;
-  bottom:calc(var(--nav-h, 64px) + 192px);max-height:120px;
+  bottom:192px;max-height:120px;
   -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 12px);
   mask-image:linear-gradient(180deg,transparent 0,#000 12px);
   margin:0;padding:0 2px;min-height:0;
@@ -618,14 +625,14 @@ nav a.active svg{color:var(--red)}
 
 /* language / stop pills and the white mic float over the portrait */
 #sc-home .hero .convobar{
-  position:absolute;left:0;right:0;bottom:calc(var(--nav-h, 64px) + 158px);
+  position:absolute;left:0;right:0;bottom:158px;
   z-index:7;margin:0;justify-content:center;flex-wrap:wrap;gap:6px;padding:0 10px;
 }
 #sc-home .hero .convostop,#sc-home .hero .langtoggle{
   background:rgba(255,255,255,.94);border:0;border-radius:999px;padding:5px 12px;
   font-size:12px;font-weight:700;color:var(--red-d);box-shadow:0 4px 14px rgba(0,0,0,.16);
 }
-#sc-home .hero .talk{bottom:calc(var(--nav-h, 64px) + 12px);z-index:7;gap:10px}
+#sc-home .hero .talk{bottom:12px;z-index:7;gap:10px}
 #sc-home .hero .talk .mic{
   order:3;width:88px;height:88px;background:#fff;color:var(--red);
   box-shadow:0 14px 34px rgba(0,0,0,.32), inset 0 -2px 0 rgba(0,0,0,.06);
@@ -647,7 +654,10 @@ nav a.active svg{color:var(--red)}
   padding:4px 10px;border-radius:999px;cursor:pointer;font-family:inherit;
 }
 #sc-home .hero .langseg button.on{background:var(--red);color:#fff}
-body.on-home{padding-bottom:0}
+body.on-home{padding-bottom:0;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+/* v142: main's `margin:0 auto` makes it shrink-to-fit once body is a flex column, so pin the width */
+body.on-home main{width:100%;flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+html:has(body.on-home){overflow:hidden}
 /* v140: she is never completely still — a slow whole-portrait idle, and the hair on its own beat */
 @keyframes noorIdle{
   0%{transform:scale(1) translateY(0) rotate(0deg)}
@@ -1377,6 +1387,30 @@ var FACES = window.NOOR_FACES || {};
     /* v139: one label, no voice names. whether his own voice played or Salma stepped in silently,
        the screen says the same thing. */
     el.textContent = "صوت: دافٍ";
+  }
+  /* v142: pre-recorded sentences. the worker keeps a library of sentences recorded in a better voice
+     than Salma; when a sentence matches exactly we play the file, otherwise the normal voice speaks.
+     the index is empty today, so this stays a no-op until the library is filled — it never waits. */
+  var SAY_BASE = "https://noor-tts.magdymax2after.workers.dev/say/";
+  var SAY = null;
+  (function loadSay(){
+    try{
+      fetch(SAY_BASE + "index.json", {cache: "no-cache"}).then(function(r){ return r.ok ? r.json() : null; })
+        .then(function(j){
+          if(j && typeof j === "object" && !(j instanceof Array)){
+            SAY = j;
+            diagLog("say library: " + Object.keys(j).length + " clips");
+          }
+        })
+        .catch(function(){});
+    }catch(e){}
+  })();
+  function sayKey(t){ return String(t).replace(/\s+/g, " ").trim(); }
+  function clipUrl(t){
+    if(!SAY) return null;
+    var id = SAY[sayKey(t)];
+    if(!id) return null;
+    return SAY_BASE + encodeURIComponent(String(id)) + ".mp3";
   }
   function speakBoth(en, ar, doneAll){
     var enV = localVoiceFor("en");
@@ -2255,6 +2289,9 @@ var FACES = window.NOOR_FACES || {};
   }
   function gtStop(){ if(gtAudioEl){ try{ gtAudioEl.pause(); }catch(e){} gtAudioEl = null; } }
   function sayArabic(text, onDone, useVoice){
+    /* v142: a pre-recorded clip wins when the sentence matches exactly */
+    var clip = clipUrl(text);
+    if(clip){ primeAudio(); playUrl(clip, onDone); return; }
     /* when the chosen voice failed we go straight to the network voice;
        otherwise the phone's own Arabic voice comes first and the network MP3 is the backup. */
     var devV = useVoice || arVoice || pickArabicVoice();
