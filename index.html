@@ -16,6 +16,7 @@
 
 
 
+
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -518,7 +519,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v117</div>
+  <div class="buildtag" id="buildTag">v118</div>
 </header>
 
 <main>
@@ -2124,7 +2125,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v117";
+  var BUILD = "v118";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
@@ -3079,7 +3080,7 @@ var FACES = window.NOOR_FACES || {};
   }
   /* Microsoft Edge neural voices over WebSocket: free, unlimited, natural Arabic (Salma).
      Falls back silently to the next path if Microsoft refuses the connection. */
-  var EDGE_FAILS = 0, EDGE_RETRY_AT = 0, EDGE_LABEL = "";
+  var EDGE_FAILS = 0, EDGE_RETRY_AT = 0, EDGE_LABEL = "", EDGE_NO_GEC = false;
   var EDGE_TOKEN = "6A5AA1D4EAFF4E9FB37E23D68491D6F4";
   function edgeVoiceFor(text){
     return /[\u0600-\u06FF]/.test(String(text || "")) ? "ar-EG-SalmaNeural" : "en-US-AriaNeural";
@@ -3097,13 +3098,16 @@ var FACES = window.NOOR_FACES || {};
     crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(tk) + EDGE_TOKEN)).then(function(buf){
       var gec = Array.prototype.map.call(new Uint8Array(buf), function(b){ return ("0" + b.toString(16)).slice(-2); }).join("").toUpperCase();
       var url = "wss://api.msedgeservices.com/tts/cognitiveservices/websocket/v1?TrustedClientToken=" + EDGE_TOKEN
-              + "&Sec-MS-GEC=" + gec + "&Sec-MS-GEC-Version=1-130.0.2849.68&ConnectionId=" + cid;
+              + (EDGE_NO_GEC ? "" : ("&Sec-MS-GEC=" + gec + "&Sec-MS-GEC-Version=1-130.0.2849.68")) + "&ConnectionId=" + cid;
       var ws = null, parts = [], finished = false, timer = null;
       function fin(err){
         if(finished) return; finished = true;
         if(timer) clearTimeout(timer);
         try{ if(ws) ws.close(); }catch(e){}
-        if(err){ EDGE_FAILS++; EDGE_RETRY_AT = Date.now() + 300000; diagLog("edge: " + err); cb(err); return; }
+        if(err){
+          if(!EDGE_NO_GEC){ EDGE_NO_GEC = true; diagLog("edge retry without gec"); edgeTts(text, cb); return; }
+          EDGE_FAILS++; EDGE_RETRY_AT = Date.now() + 300000; diagLog("edge: " + err); cb(err); return;
+        }
         var blob = new Blob(parts, {type: "audio/mpeg"});
         if(!blob.size){ EDGE_FAILS++; EDGE_RETRY_AT = Date.now() + 300000; diagLog("edge: empty"); cb("edge empty"); return; }
         EDGE_LABEL = /^ar/.test(voice) ? "سلمى (مصري)" : "Aria (إنجليزي)";
@@ -3136,12 +3140,15 @@ var FACES = window.NOOR_FACES || {};
       };
       ws.onerror = function(){ fin("edge ws error"); };
       ws.onclose = function(e){ if(!finished) fin("edge closed " + (e && e.code)); };
-      timer = setTimeout(function(){ fin("edge timeout"); }, 4000);
+      timer = setTimeout(function(){ fin("edge timeout"); }, 6000);
     }).catch(function(){ EDGE_FAILS++; EDGE_RETRY_AT = Date.now() + 300000; cb("edge crypto"); });
   }
   function ttsChain(text, cb){
     edgeTts(text, function(err, url){
       if(!err && url){ cb(null, url, "edge"); return; }
+      /* the phone's own voice is next: unlimited and nobody can cap it */
+      var devV = /[\u0600-\u06FF]/.test(String(text || "")) ? (arVoice || pickArabicVoice()) : (voice || pickVoice());
+      if(devV){ cb(null, null, "device"); return; }
       if(AI.key && !TTS_QUOTA){
         ttsSay(text, AI.voice || "Leda", function(e2, u2){ cb(e2, u2, "gemini"); });
         return;
@@ -3873,6 +3880,7 @@ var COURSE = [
           if(full){
             /* the voice he picked speaks the whole reply, English then Arabic */
             ttsChain(full, function(err, url, src){
+              if(src === "device"){ VOICE_PATH = "device"; voiceStatus(); speakLocal(repV, doneAll); return; }
               if(err || !url){
                 TTS_LAST = String(err || "no url");
                 diagLog("tts reply fallback: " + err + " :: " + (AI_LAST_ERR || ""));
@@ -3884,7 +3892,7 @@ var COURSE = [
                 speakLocal(repV, doneAll);
                 return;
               }
-              VOICE_PATH = "gemini"; voiceStatus();
+              VOICE_PATH = (src === "edge") ? "edge" : "gemini"; voiceStatus();
               playUrl(url, doneAll);
             });
           } else {
@@ -3971,6 +3979,7 @@ var COURSE = [
         function spoken(){ setTimeout(function(){ talkStatus("chat", "دوس واتكلم تاني"); setExpression("neutral"); }, 2800); }
         if(full){
           ttsChain(full, function(err, url, src){
+            if(src === "device"){ VOICE_PATH = "device"; voiceStatus(); speakBoth(en, ar, spoken); return; }
             if(err || !url){
               TTS_LAST = String(err || "no url");
               diagLog("tts reply fallback: " + err + " :: " + (AI_LAST_ERR || ""));
@@ -3982,7 +3991,7 @@ var COURSE = [
               speakBoth(en, ar, spoken);
               return;
             }
-            VOICE_PATH = "gemini"; voiceStatus();
+            VOICE_PATH = (src === "edge") ? "edge" : "gemini"; voiceStatus();
             playUrl(url, spoken);
           });
         } else {
