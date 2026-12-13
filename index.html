@@ -125,6 +125,15 @@ main{padding:14px 14px 6px;max-width:480px;margin:0 auto}
   .aistatus{font-size:12px;margin-top:8px;border-radius:10px;padding:6px 10px}
   .aistatus.off{background:#F6EFE6;color:#8a6a5a}
   .aistatus.on{background:#E7F4EE;color:#2F7A5C}
+  .vrow{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;
+    padding:8px 10px;margin-top:8px;background:#fff}
+  .vrow .vname{flex:1;font-size:13px;font-weight:700}
+  .vrow .vname small{display:block;font-weight:600;color:#8a6a5a;font-size:11px}
+  .vrow button{border:1px solid var(--line);background:#FBEAE6;color:var(--red-d);border-radius:9px;
+    padding:6px 10px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+  .vrow.sel{border-color:var(--red);box-shadow:0 0 0 2px rgba(190,58,46,.12)}
+  .ttswarn{margin:8px 0 0;font-size:11.5px;line-height:1.5;color:#8E2419;background:#FBEAE6;
+    border:1px solid #F3D6CE;border-radius:10px;padding:8px 10px}
   .convobar{display:flex;gap:8px;justify-content:center;margin:8px 0 2px}
   .convostop{border:1px solid var(--line);background:#fff;color:var(--red-d);
     border-radius:10px;padding:6px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
@@ -426,7 +435,7 @@ nav a.active svg{color:var(--red)}
 
 /* toast */
 .toast{
-  position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,14px);
+  position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translate(-50%,14px);
   background:var(--red-d);color:#fff;font-size:13.5px;font-weight:700;
   padding:10px 16px;border-radius:999px;box-shadow:0 10px 24px rgba(142,36,25,.3);
   opacity:0;pointer-events:none;transition:all .25s ease;z-index:50;white-space:nowrap;
@@ -444,7 +453,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v66</div>
+  <div class="buildtag" id="buildTag">v73</div>
 </header>
 
 <main>
@@ -517,6 +526,7 @@ nav a.active svg{color:var(--red)}
         <button class="btn ghost" id="chatSend" type="button">ابعت</button>
       </div>
       </div>
+      <p class="ttswarn" id="ttsWarn" style="display:none">مفيش صوت عربي مثبت على الجهاز — العربي مكتوب في الرد لكن مش هيتنطق. الإعدادات ← تحويل النص لكلام ← تثبيت بيانات الصوت ← عربي.</p>
       <p class="srnote">التعرّف على الكلام بيستخدم خدمة الصوت في المتصفح، وممكن يبعت الصوت لخدمة التعرّف. المحادثة محفوظة على جهازك.</p>
     </div>
     <div style="text-align:center"><button class="motionbtn" id="motionBtn" type="button">حركة أقل</button></div>
@@ -744,6 +754,14 @@ nav a.active svg{color:var(--red)}
         <button class="btn ghost" id="aiClear" type="button">امسح المفتاح</button>
       </div>
       <div class="aistatus off" id="aiStatus">مفيش مفتاح — نور بترد من البنك الجاهز.</div>
+      <div class="aistatus off" id="ttsInfo">أصوات الجهاز: …</div>
+    </div>
+
+    <div class="card aicard">
+      <div class="k" style="font-weight:800">صوت نور</div>
+      <p class="hint">دوس «اسمع» على كل صوت، وبعدين اختار اللي يعجبك. كل صوت بيتجرب مرة واحدة وبيتخزن على جهازك.</p>
+      <div id="voiceList"></div>
+      <div class="aistatus off" id="voiceCap">…</div>
     </div>
     <p class="hint">للمحادثة المفتوحة مع نور: <a href="https://t.me/instinct_telegram_bot" target="_blank" rel="noopener">شات نور على تليجرام</a></p>
   </section>
@@ -1002,6 +1020,53 @@ var FACES = window.NOOR_FACES || {};
     $("pStreak").textContent = state.streak;
     $("pLessons").textContent = state.lessons;
     $("pMistakes").textContent = state.mistakes.length;
+  }
+
+  function paintVoices(){
+    var box = document.getElementById("voiceList");
+    var cap = document.getElementById("voiceCap");
+    if(cap){
+      var left = Math.max(0, TTS_DAYCAP - ttsUsed());
+      cap.textContent = "متبقي النهاردة: " + left + " من " + TTS_DAYCAP + " تجارب صوت" + (left === 0 ? " — جرّب بكرة" : "");
+      cap.className = "aistatus " + (left > 0 ? "on" : "off");
+    }
+    if(!box) return;
+    box.innerHTML = "";
+    VOICES.forEach(function(v){
+      var row = document.createElement("div");
+      row.className = "vrow" + (AI.voice === v.id ? " sel" : "");
+      var nm = document.createElement("div");
+      nm.className = "vname";
+      nm.textContent = v.id;
+      var sm = document.createElement("small");
+      sm.textContent = v.label + (AI.voice === v.id ? " · مختار" : "");
+      nm.appendChild(sm);
+      var bPlay = document.createElement("button");
+      bPlay.type = "button"; bPlay.textContent = "اسمع";
+      bPlay.addEventListener("click", function(){
+        bPlay.textContent = "…";
+        ttsSay(TTS_SENTENCE, v.id, function(err, url){
+          bPlay.textContent = "اسمع";
+          if(err){
+            if(err === "quota" || err === "daycap") toast("الحد المجاني للصوت خلص النهاردة — جرّب بكرة");
+            else if(err === "no key") toast("سجّل مفتاح جوجل الأول من فوق");
+            else toast("مش قادر أجيب الصوت دلوقتي (" + err + ")");
+            paintVoices();
+            return;
+          }
+          playUrl(url);
+          paintVoices();
+        });
+      });
+      var bSel = document.createElement("button");
+      bSel.type = "button"; bSel.textContent = AI.voice === v.id ? "مختار" : "اختار";
+      bSel.addEventListener("click", function(){
+        aiMerge({voice: v.id});
+        toast("صوت نور بقى " + v.id);
+      });
+      row.appendChild(nm); row.appendChild(bPlay); row.appendChild(bSel);
+      box.appendChild(row);
+    });
   }
 
   var _aiSave = document.getElementById("aiSave");
@@ -1365,6 +1430,21 @@ var FACES = window.NOOR_FACES || {};
 
   /* ---------- speech ---------- */
   var voice = null, arVoice = null;
+  var arVoiceMissingWarned = false;
+  function paintTtsInfo(){
+    var el = document.getElementById("ttsInfo");
+    if(!el) return;
+    var vs = [];
+    try{ vs = window.speechSynthesis.getVoices() || []; }catch(e){}
+    if(!arVoice) arVoice = pickArabicVoice();
+    var enName = voice ? (voice.name + " (" + voice.lang + ")") : "مفيش";
+    el.textContent = "على الجهاز ده — أصوات: " + vs.length +
+      " · عربي: " + (arVoice ? (arVoice.name + " (" + arVoice.lang + ")") : "مفيش صوت عربي") +
+      " · إنجليزي: " + enName;
+    el.className = "aistatus " + (arVoice ? "on" : "off");
+    var warn = document.getElementById("ttsWarn");
+    if(warn) warn.style.display = (!arVoice && vs.length) ? "block" : "none";
+  }
   function pickArabicVoice(){
     if(!("speechSynthesis" in window)) return null;
     var vs = window.speechSynthesis.getVoices() || [];
@@ -1372,13 +1452,26 @@ var FACES = window.NOOR_FACES || {};
     for(var j = 0; j < vs.length; j++){ if(/^ar/i.test(vs[j].lang)) return vs[j]; }
     return null;
   }
-  function sayArabic(text){
-    if(!("speechSynthesis" in window)){ toast("المتصفح ده مش بيدعم الصوت"); return; }
+  function sayArabic(text, onDone){
+    if(!("speechSynthesis" in window)){ if(onDone) onDone(); return; }
     if(!arVoice) arVoice = pickArabicVoice();
-    if(!arVoice){ toast("الصوت العربي مش متاح على الجهاز"); diagLog("tts: no arabic voice"); return; }
+    if(!arVoice){
+      diagLog("tts: no arabic voice");
+      paintTtsInfo();
+      var warn = document.getElementById("ttsWarn");
+      if(warn) warn.style.display = "block";
+      if(!arVoiceMissingWarned){ arVoiceMissingWarned = true; toast("مفيش صوت عربي على الجهاز — العربي مكتوب في الرد"); }
+      if(onDone) onDone();
+      return;
+    }
+    var fin = false;
+    function done(){ if(fin) return; fin = true; if(onDone) onDone(); }
     var u = new SpeechSynthesisUtterance(text);
     u.lang = arVoice.lang; u.voice = arVoice; u.rate = 0.9;
-    try{ window.speechSynthesis.cancel(); window.speechSynthesis.speak(u); }catch(e){ diagLog("tts ar throw"); }
+    u.onend = done;
+    u.onerror = done;
+    try{ window.speechSynthesis.cancel(); window.speechSynthesis.speak(u); }catch(e){ diagLog("tts ar throw"); done(); }
+    setTimeout(done, Math.min(25000, 110 * String(text).length + 2500));
   }
   function pickVoice(){
     if(!("speechSynthesis" in window)) return null;
@@ -1392,7 +1485,11 @@ var FACES = window.NOOR_FACES || {};
   }
   if("speechSynthesis" in window){
     voice = pickVoice();
-    window.speechSynthesis.onvoiceschanged = function(){ voice = pickVoice(); };
+    window.speechSynthesis.onvoiceschanged = function(){
+      voice = pickVoice();
+      arVoice = pickArabicVoice();
+      paintTtsInfo();
+    };
   }
 
   $("speakBtn").addEventListener("click", function(){
@@ -1549,7 +1646,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v66";
+  var BUILD = "v73";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
@@ -2288,29 +2385,41 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- Noor AI (Gemini): key lives in localStorage, never in the repo ---------- */
-  var AI = {key: "", model: ""};
+  var AI = {key: "", model: "", ttsModel: "", voice: ""};
   var AIKEY = "noor.gemini.v1";
   var AI_DEFAULT_MODEL = "gemini-3.5-flash-lite";
   var AI_SYSTEM = [
     "You are Noor, an Egyptian English teacher for one adult student (A1-A2 level).",
     "You understand Egyptian Arabic and you can speak it.",
-    "If the student writes in Arabic: answer in Egyptian Arabic, gently correct their English, and give them the correct English sentence.",
-    "If the student writes in English: answer in simple A1-A2 English, then add the Egyptian Arabic translation on a new line starting with 'AR:'.",
-    "Keep every answer short: one to three sentences. This is a teacher talking, not a chatbot.",
+    "ALWAYS answer with exactly two lines, whatever language the student used:",
+    "line 1: one short, correct English sentence (A1-A2) that answers the student, or the corrected version of what they tried to say;",
+    "line 2: starts with 'AR:' and gives the Egyptian Arabic translation or explanation of line 1.",
+    "If the student wrote in Arabic, line 1 is still English (that is what they are learning) and line 2 explains it in Egyptian Arabic.",
+    "If the student wrote English, line 1 corrects or answers in English and line 2 translates it.",
+    "Two short lines only. No paragraphs, no lists, no headings.",
     "Never leave the teacher role. Never invent facts about the student."
   ].join(" ");
 
   function aiLoad(){
     try{
       var v = JSON.parse(localStorage.getItem(AIKEY) || "{}");
-      AI.key = v.key || ""; AI.model = v.model || "";
+      AI.key = v.key || ""; AI.model = v.model || ""; AI.ttsModel = v.ttsModel || ""; AI.voice = v.voice || "";
     }catch(e){ AI.key = ""; AI.model = ""; }
     aiPaint();
   }
   function aiSave(key, model){
     AI.key = key || ""; AI.model = model || "";
     try{ localStorage.setItem(AIKEY, JSON.stringify(AI)); }catch(e){}
-    aiPaint();
+    aiPaint(); paintVoices();
+  }
+  function aiMerge(patch){
+    var cur = {};
+    try{ cur = JSON.parse(localStorage.getItem(AIKEY) || "{}") || {}; }catch(e){ cur = {}; }
+    for(var k in patch){ cur[k] = patch[k]; }
+    AI.key = cur.key || ""; AI.model = cur.model || "";
+    AI.ttsModel = cur.ttsModel || ""; AI.voice = cur.voice || "";
+    try{ localStorage.setItem(AIKEY, JSON.stringify(cur)); }catch(e){}
+    aiPaint(); paintVoices();
   }
   function aiPaint(){
     var st = document.getElementById("aiStatus");
@@ -2337,13 +2446,150 @@ var FACES = window.NOOR_FACES || {};
           .sort(function(a, b){ return b.localeCompare(a, undefined, {numeric: true}); });
         var pick = lite[0] || anyFlash[0] || "";
         if(!pick){ cb("no model"); return; }
-        AI.model = pick;
-        try{ localStorage.setItem(AIKEY, JSON.stringify(AI)); }catch(e){}
-        aiPaint();
+        aiMerge({model: pick});
         cb(null, pick);
       })
       .catch(function(e){ cb("net " + (e && e.name)); });
   }
+  /* ---------- Noor voice: Gemini TTS with a cache and a daily cap ---------- */
+  var VOICES = [
+    {id: "Sulafat", label: "دافي"},
+    {id: "Achernar", label: "ناعم"},
+    {id: "Leda", label: "شبابي"},
+    {id: "Vindemiatrix", label: "لطيف"},
+    {id: "Aoede", label: "خفيف"}
+  ];
+  var TTS_SENTENCE = "أهلاً يا مجدي، أنا نور. Let's practice English together.";
+  var TTS_DAYCAP = 5;
+
+  function ttsDayKey(){ return "noor.ttsday." + new Date().toISOString().slice(0, 10); }
+  function ttsUsed(){
+    try{ return parseInt(localStorage.getItem(ttsDayKey()) || "0", 10) || 0; }catch(e){ return 0; }
+  }
+  function ttsBump(){
+    var n = ttsUsed() + 1;
+    try{ localStorage.setItem(ttsDayKey(), String(n)); }catch(e){}
+    paintVoices();
+  }
+  function hashStr(str){
+    var h = 5381;
+    for(var i = 0; i < str.length; i++){ h = ((h << 5) + h + str.charCodeAt(i)) | 0; }
+    return "k" + (h >>> 0).toString(36) + "_" + str.length;
+  }
+  var idbPromise = null;
+  function idb(){
+    if(idbPromise) return idbPromise;
+    idbPromise = new Promise(function(res, rej){
+      if(!window.indexedDB){ rej(new Error("no idb")); return; }
+      var rq = indexedDB.open("noor-tts", 1);
+      rq.onupgradeneeded = function(){ rq.result.createObjectStore("audio"); };
+      rq.onsuccess = function(){ res(rq.result); };
+      rq.onerror = function(){ rej(rq.error); };
+    });
+    return idbPromise;
+  }
+  function cacheGet(key, cb){
+    var answered = false;
+    function once(v){ if(answered) return; answered = true; cb(v); }
+    setTimeout(function(){ once(null); }, 1500);           /* never hang on IndexedDB */
+    idb().then(function(db){
+      var tx = db.transaction("audio", "readonly").objectStore("audio").get(key);
+      tx.onsuccess = function(){ once(tx.result || null); };
+      tx.onerror = function(){ once(null); };
+    }).catch(function(){ once(null); });
+  }
+  function cachePut(key, blob){
+    idb().then(function(db){
+      var st = db.transaction("audio", "readwrite").objectStore("audio");
+      st.put(blob, key);
+    }).catch(function(){});
+  }
+  function pcmToWav(b64, rate){
+    var bin = atob(b64), len = bin.length;
+    var buf = new ArrayBuffer(44 + len), dv = new DataView(buf);
+    function ws(off, str){ for(var i = 0; i < str.length; i++) dv.setUint8(off + i, str.charCodeAt(i)); }
+    ws(0, "RIFF"); dv.setUint32(4, 36 + len, true); ws(8, "WAVE"); ws(12, "fmt ");
+    dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+    dv.setUint32(24, rate, true); dv.setUint32(28, rate * 2, true); dv.setUint16(32, 2, true);
+    dv.setUint16(34, 16, true); ws(36, "data"); dv.setUint32(40, len, true);
+    for(var i = 0; i < len; i++) dv.setUint8(44 + i, bin.charCodeAt(i));
+    return new Blob([buf], {type: "audio/wav"});
+  }
+  function ttsModelPick(list){
+    var names = list.filter(function(m){
+      return (m.supportedGenerationMethods || []).indexOf("generateContent") >= 0 && /tts/i.test(m.name);
+    }).map(function(m){ return m.name.split("/").pop(); });
+    names.sort(function(a, b){ return b.localeCompare(a, undefined, {numeric: true}); });
+    var lite = names.filter(function(n){ return /flash-lite-tts/.test(n); });
+    return lite[0] || names[0] || "";
+  }
+  function ttsEnsureModel(cb){
+    if(AI.ttsModel){ cb(null, AI.ttsModel); return; }
+    if(!AI.key){ cb("no key"); return; }
+    fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=" + encodeURIComponent(AI.key))
+      .then(function(r){ return r.json().then(function(j){ return {status: r.status, body: j}; }); })
+      .then(function(res){
+        if(res.status === 403 || res.status === 401){ cb("bad key"); return; }
+        if(res.status !== 200){ cb("models " + res.status); return; }
+        var pick = ttsModelPick(res.body.models || []);
+        if(!pick){ cb("no tts model"); return; }
+        aiMerge({ttsModel: pick});
+        cb(null, pick);
+      })
+      .catch(function(e){ cb("net"); });
+  }
+  function ttsSay(text, voice, cb){
+    var key = hashStr(text + "|" + voice);
+    cacheGet(key, function(blob){
+      if(blob){ cb(null, URL.createObjectURL(blob), true); return; }
+      if(ttsUsed() >= TTS_DAYCAP){ cb("daycap"); return; }
+      ttsEnsureModel(function(err, model){
+        if(err){ cb(err); return; }
+        var url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent";
+        var body = {
+          contents: [{parts: [{text: text}]}],
+          generationConfig: {
+            responseModalities: ["AUDIO"],
+            speechConfig: {voiceConfig: {prebuiltVoiceConfig: {voiceName: voice}}}
+          }
+        };
+        fetch(url, {
+          method: "POST",
+          headers: {"Content-Type": "application/json", "x-goog-api-key": AI.key},
+          body: JSON.stringify(body)
+        }).then(function(r){
+          return r.json().then(function(j){ return {status: r.status, body: j}; });
+        }).then(function(res){
+          if(res.status === 429){ cb("quota"); return; }
+          if(res.status === 403 || res.status === 401){ cb("bad key"); return; }
+          if(res.status !== 200){ cb("http " + res.status); return; }
+          var cand = (res.body.candidates || [])[0] || {};
+          var parts = (cand.content && cand.content.parts) || [];
+          var inline = null;
+          for(var i = 0; i < parts.length; i++){ if(parts[i].inlineData && parts[i].inlineData.data){ inline = parts[i].inlineData; break; } }
+          if(!inline){ cb("no audio"); return; }
+          var rate = 24000;
+          var mRate = /rate=(\d+)/.exec(inline.mimeType || "");
+          if(mRate) rate = parseInt(mRate[1], 10);
+          var wav = pcmToWav(inline.data, rate);
+          cachePut(key, wav);
+          ttsBump();
+          cb(null, URL.createObjectURL(wav), false);
+        }).catch(function(e){ cb("net"); });
+      });
+    });
+  }
+  function playUrl(u, onDone){
+    try{
+      var a = new Audio(u);
+      a.onended = function(){ if(onDone) onDone(); };
+      a.onerror = function(){ if(onDone) onDone(); };
+      var pr = a.play();
+      if(pr && pr.catch) pr.catch(function(){ if(onDone) onDone(); });
+      setTimeout(function(){ if(onDone) onDone(); }, 20000);
+    }catch(e){ if(onDone) onDone(); }
+  }
+
   function aiReply(text, cb){
     if(!AI.key){ cb("no key"); return; }
     if(!AI.model){ cb("no model"); return; }
@@ -2372,6 +2618,19 @@ var FACES = window.NOOR_FACES || {};
       if(res.status === 429){ cb("quota"); return; }
       cb("http " + res.status);
     }).catch(function(e){ cb("net " + (e && e.name)); });
+  }
+  function aiSplit(out){
+    var reply = String(out || "").trim();
+    var enPart = reply, arPart = "";
+    var mAR = reply.match(/(?:^|\n)\s*AR\s*[:：]\s*([\s\S]+)$/i);
+    if(mAR){ arPart = mAR[1].trim(); enPart = reply.slice(0, mAR.index).trim(); }
+    if(!arPart){
+      var idxAr = reply.search(/[\u0600-\u06FF]/);
+      if(idxAr > 0){ enPart = reply.slice(0, idxAr).trim(); arPart = reply.slice(idxAr).trim(); }
+      else if(idxAr === 0){ arPart = reply; enPart = ""; }
+    }
+    if(!enPart && arPart){ enPart = arPart; arPart = ""; }
+    return {en: enPart, ar: arPart};
   }
   function aiErrorText(code){
     if(code === "bad key") return "المفتاح مش مقبول. شوف المفتاح في «عن نور» وجرّب تاني.";
@@ -2578,13 +2837,19 @@ var FACES = window.NOOR_FACES || {};
         homeState("نور بترد…");
         setTimeout(function(){
           faceSpeaking();
-          var lang = repV.lang || saidLang;
-          if(lang === "ar"){
-            if(!arVoice) arVoice = pickArabicVoice();
-            if(arVoice) sayArabic(repV.speak || repV.ar || repV.en, function(){ afterNoorSpoke(!!clean); });
-            else say(repV.speak || repV.en, function(){ afterNoorSpoke(!!clean); });
+          /* English first, then the Egyptian Arabic line: both voices in every reply */
+          var en = repV.en || "";
+          var ar = repV.ar || "";
+          if(!arVoice && ar) arVoice = pickArabicVoice();
+          function doneAll(){ afterNoorSpoke(!!clean); }
+          if(en && ar && arVoice){
+            say(en, function(){ sayArabic(ar, doneAll); });
+          } else if(en){
+            say(en, function(){ if(ar) sayArabic(ar, doneAll); else doneAll(); });
+          } else if(ar){
+            if(arVoice) sayArabic(ar, doneAll); else doneAll();
           } else {
-            say(repV.speak || repV.en, function(){ afterNoorSpoke(!!clean); });
+            doneAll();
           }
           setTimeout(function(){
             if(corrV.length) faceCorrect(1500); else faceHappy(1800);
@@ -2606,17 +2871,17 @@ var FACES = window.NOOR_FACES || {};
           return;
         }
         var reply = String(out || "").trim();
-        var arLine = "";
-        var mAR = reply.match(/(?:^|\n)\s*AR\s*:\s*([\s\S]+)$/i);
-        if(mAR){ arLine = mAR[1].trim(); reply = reply.slice(0, mAR.index).trim(); }
-        var isAr = detectLang(reply) === "ar";
-        speakReply({
-          en: reply,
-          ar: isAr ? "" : arLine,
-          speak: reply,
-          lang: isAr ? "ar" : "en",
-          ai: true
-        });
+        var enPart = reply, arPart = "";
+        var mAR = reply.match(/(?:^|\n)\s*AR\s*[:：]\s*([\s\S]+)$/i);
+        if(mAR){ arPart = mAR[1].trim(); enPart = reply.slice(0, mAR.index).trim(); }
+        if(!arPart){
+          /* no marker: split at the first Arabic letter */
+          var idxAr = reply.search(/[\u0600-\u06FF]/);
+          if(idxAr > 0){ enPart = reply.slice(0, idxAr).trim(); arPart = reply.slice(idxAr).trim(); }
+          else if(idxAr === 0){ arPart = reply; enPart = ""; }
+        }
+        if(!enPart && arPart){ enPart = arPart; arPart = ""; }
+        speakReply({en: enPart, ar: arPart, speak: enPart, ai: true});
       });
       return;
     }
@@ -2635,15 +2900,27 @@ var FACES = window.NOOR_FACES || {};
       }
     }
     var rep = corr.length ? pickFrom(REPLIES.fix) : pickReply(clean);
-    chatLog.push({role: "noor", en: rep.en, ar: rep.ar, fix: fix, ts: Date.now()});
-    saveChat();
-    renderChat();
-    talkStatus("chat", "نور بترد…");
-    setExpression(corr.length ? "correcting" : "smile");
-    setTimeout(function(){
-      say(rep.en);
-      setTimeout(function(){ talkStatus("chat", "دوس واتكلم تاني"); setExpression("neutral"); }, 2800);
-    }, 400);
+    function showRep(r){
+      chatLog.push({role: "noor", en: r.en, ar: r.ar, ai: !!r.ai, fix: fix, ts: Date.now()});
+      saveChat();
+      renderChat();
+      talkStatus("chat", "نور بترد…");
+      setExpression(corr.length ? "correcting" : "smile");
+      setTimeout(function(){
+        var en = r.en || "", ar = r.ar || "";
+        if(!arVoice && ar) arVoice = pickArabicVoice();
+        if(en && ar && arVoice) say(en, function(){ sayArabic(ar); });
+        else if(en) say(en, function(){ if(ar) sayArabic(ar); });
+        else if(ar && arVoice) sayArabic(ar);
+        setTimeout(function(){ talkStatus("chat", "دوس واتكلم تاني"); setExpression("neutral"); }, 2800);
+      }, 400);
+    }
+    if(!AI.key){ showRep(rep); return; }
+    aiReply(clean, function(err, out){
+      if(err){ var msg = aiErrorText(err); if(msg) toast(msg); showRep(rep); return; }
+      var parsed = aiSplit(out);
+      showRep({en: parsed.en, ar: parsed.ar, ai: true});
+    });
   }
 
   if(document.getElementById("chatMic")) document.getElementById("chatMic").addEventListener("click", function(){ startListen("chat"); });
@@ -2760,6 +3037,9 @@ var FACES = window.NOOR_FACES || {};
   /* ---------- boot ---------- */
   renderAll();
   aiLoad();
+  paintVoices();
+  paintTtsInfo();
+  setTimeout(paintTtsInfo, 800);
   route();
   scheduleBlink();
   /* art flag: the kit's head frames are not pixel-aligned across expressions
