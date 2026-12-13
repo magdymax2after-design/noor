@@ -3,6 +3,7 @@
 
 
 
+
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -502,7 +503,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v104</div>
+  <div class="buildtag" id="buildTag">v105</div>
 </header>
 
 <main>
@@ -1201,17 +1202,26 @@ var FACES = window.NOOR_FACES || {};
       if(!AI.key){ bPlay.disabled = true; bPlay.style.opacity = ".45"; }
       bPlay.addEventListener("click", function(){
         bPlay.textContent = "…";
+        var st = document.createElement("small");
+        st.style.cssText = "display:block;margin-top:4px;font-size:11px;font-weight:700;color:#8E2419;line-height:1.5";
+        row.appendChild(st);
+        primeAudio();
+        st.textContent = "بجرب صوت العقل…"; st.style.color = "#7D6A62";
         ttsSay(TTS_SENTENCE, v.id, function(err, url){
           bPlay.textContent = "اسمع";
-          if(err){
-            if(err === "quota" || err === "daycap") toast("الحد المجاني للصوت خلص النهاردة — جرّب بكرة");
-            else if(err === "no key") toast("سجّل مفتاح جوجل الأول من فوق");
-            else toast("مش قادر أجيب الصوت دلوقتي (" + err + ")");
-            paintVoices();
+          if(err || !url){
+            TTS_LAST = String(err || "no url");
+            st.style.color = "#8E2419";
+            st.textContent = "خطأ: " + TTS_LAST + (AI_LAST_ERR ? " — " + String(AI_LAST_ERR).slice(0, 120) : "");
+            diagLog("tts listen failed: " + TTS_LAST + " :: " + (AI_LAST_ERR || ""));
+            voiceStatus();
             return;
           }
-          playUrl(url);
-          paintVoices();
+          TTS_LAST = "";
+          VOICE_PATH = "gemini"; voiceStatus();
+          st.style.color = "#1f6b33";
+          st.textContent = "صوت العقل شغال · " + v.id;
+          playUrl(url, null);
         });
       });
       var bSel = document.createElement("button");
@@ -1813,6 +1823,9 @@ var FACES = window.NOOR_FACES || {};
   }
   function gtStop(){ if(gtAudioEl){ try{ gtAudioEl.pause(); }catch(e){} gtAudioEl = null; } }
   function sayArabic(text, onDone, useVoice){
+    /* the phone's own Arabic voice comes first when it exists; the network MP3 is the backup */
+    var devV = useVoice || arVoice || pickArabicVoice();
+    if(devV){ sayArabicDevice(text, onDone, devV); return; }
     if(GT_STATE === 2){ sayArabicDevice(text, onDone, useVoice); return; }
     var settled = false;
     function after(){ if(settled) return; settled = true; if(onDone) onDone(); }
@@ -2023,7 +2036,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v104";
+  var BUILD = "v105";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
