@@ -27,8 +27,10 @@
 
 
 
+
 <html lang="ar" dir="rtl">
 <head>
+  <meta name="referrer" content="no-referrer">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>نور · مدرّسة إنجليزي</title>
@@ -529,7 +531,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v128</div>
+  <div class="buildtag" id="buildTag">v129</div>
 </header>
 
 <main>
@@ -1902,7 +1904,7 @@ var FACES = window.NOOR_FACES || {};
   var GT_STATE = 0; /* 0 untried, 1 works, 2 blocked */
   var gtAudioEl = null;
   function gtCandidates(t, lang){
-    var L = lang || "ar";
+    var L = lang || FORCE_LANG || "ar";
     var e = encodeURIComponent(t);
     return [
       "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=" + L + "&q=" + e,
@@ -2163,7 +2165,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v128";
+  var BUILD = "v129";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
