@@ -127,6 +127,12 @@ main{padding:14px 14px 6px;max-width:480px;margin:0 auto}
   .aistatus.on{background:#E7F4EE;color:#2F7A5C}
   .voicenow{font-size:11.5px;color:#8a6a5a;margin:6px 2px 0;text-align:center}
   .voicenow.warn{color:#a4161a;font-weight:700}
+  .installbtn{width:100%;max-width:320px;background:var(--red);color:#fff;border:0;border-radius:14px;padding:12px 14px;font-family:inherit;font-size:15px;font-weight:800;box-shadow:0 6px 16px rgba(142,36,25,.18)}
+  .installbtn:active{transform:translateY(1px)}
+  #installCard{text-align:center}
+  #installSteps{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;text-align:right}
+  #installSteps ol{margin:0;padding-inline-start:18px;font-size:12.5px;line-height:1.7}
+  #installCard .btn{margin-top:8px}
   .voicenow.err{color:#a4161a;background:#fdecec;border:1px solid #f3c7c7;border-radius:10px;padding:6px 8px;margin:6px 2px 0;font-size:11.5px;line-height:1.5;text-align:right}
   .vgroup{font-size:12px;font-weight:800;color:var(--red-d);margin:12px 0 2px}
   .vrow{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;
@@ -490,7 +496,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v89</div>
+  <div class="buildtag" id="buildTag">v90</div>
 </header>
 
 <main>
@@ -582,6 +588,9 @@ nav a.active svg{color:var(--red)}
       </div>
       <p class="ttswarn" id="ttsWarn" style="display:none">مفيش صوت عربي مثبت على الجهاز — العربي مكتوب في الرد لكن مش هيتنطق.</p>
       <p class="srnote">التعرّف على الكلام بيستخدم خدمة الصوت في المتصفح، وممكن يبعت الصوت لخدمة التعرّف. المحادثة محفوظة على جهازك.</p>
+    </div>
+    <div style="text-align:center;margin:10px 0 2px">
+      <button class="btn installbtn" id="installBtnHome" type="button">ثبّت نور على الشاشة الرئيسية</button>
     </div>
     <div style="text-align:center"><button class="motionbtn" id="motionBtn" type="button">حركة أقل</button></div>
 
@@ -821,6 +830,18 @@ nav a.active svg{color:var(--red)}
       <p class="hint">دوس «اسمع» على كل صوت، وبعدين اختار اللي يعجبك. كل صوت بيتجرب مرة واحدة وبيتخزن على جهازك.</p>
       <div id="voiceList"></div>
       <div class="aistatus off" id="voiceCap">…</div>
+    </div>
+    <div class="card" id="installCard">
+      <div class="k" style="font-weight:800">ثبّت نور على موبايلك</div>
+      <p class="hint" id="installWhy">لما تثبّتها، بتفتح من أيقونة على الشاشة الرئيسية زي أي تطبيق، وبتشتغل من غير نت بعد أول فتحة.</p>
+      <button class="btn" id="installBtn" type="button">ثبّت نور على الشاشة الرئيسية</button>
+      <div class="steps" id="installSteps" style="display:none">
+        <ol id="installStepsList">
+          <li>من قائمة المتصفح (⋯) اختار <b>«إضافة إلى الشاشة الرئيسية»</b></li>
+          <li>اضغط <b>«إضافة»</b></li>
+        </ol>
+      </div>
+      <p class="hint" id="installDone" style="display:none">نور متثبتة على جهازك — افتحها من الأيقونة.</p>
     </div>
     <p class="hint">للمحادثة المفتوحة مع نور: <a href="https://t.me/instinct_telegram_bot" target="_blank" rel="noopener">شات نور على تليجرام</a></p>
   </section>
@@ -1861,7 +1882,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v89";
+  var BUILD = "v90";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
@@ -3658,10 +3679,106 @@ var COURSE = [
   var ART_ENABLED = false;
   if(ART_ENABLED && window.AVATAR_ART && window.NoorStage){ window.NoorStage.apply(); }
 
+  /* ---------- install on the home screen ---------- */
+  var installEvt = null, swReloaded = false;
+  function isStandalone(){
+    try{
+      if(window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) return true;
+    }catch(e){}
+    return navigator.standalone === true;
+  }
+  function isIOS(){
+    var ua = navigator.userAgent || "";
+    if(/iPad|iPhone|iPod/.test(ua)) return true;
+    return navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
+  }
+  function paintInstall(){
+    var card = document.getElementById("installCard");
+    var homeBtn = document.getElementById("installBtnHome");
+    var btn = document.getElementById("installBtn");
+    var steps = document.getElementById("installSteps");
+    var done = document.getElementById("installDone");
+    var why = document.getElementById("installWhy");
+    if(isStandalone()){
+      if(card) card.style.display = "none";
+      if(homeBtn) homeBtn.style.display = "none";
+      return;
+    }
+    if(card) card.style.display = "";
+    if(homeBtn) homeBtn.style.display = "";
+    if(done) done.style.display = "none";
+    if(installEvt){
+      if(btn){ btn.style.display = ""; btn.textContent = "ثبّت نور على الشاشة الرئيسية"; }
+      if(steps) steps.style.display = "none";
+      if(why) why.style.display = "";
+      if(homeBtn) homeBtn.style.display = "";
+    } else {
+      /* no prompt available (iPhone Safari, Firefox, desktop without support):
+         keep the button but it explains the manual path instead of doing nothing */
+      if(btn){ btn.style.display = "none"; }
+      if(steps) steps.style.display = "block";
+      if(why) why.style.display = "none";
+      if(homeBtn) homeBtn.style.display = "";
+      var list = document.getElementById("installStepsList");
+      if(list){
+        list.innerHTML = isIOS()
+          ? "<li>من سفاري: اضغط زرار <b>المشاركة</b> (مربع وفوقه سهم)</li><li>اختار <b>«إضافة إلى الشاشة الرئيسية»</b></li><li>اضغط <b>«إضافة»</b></li>"
+          : "<li>من قائمة المتصفح (⋯) اختار <b>«إضافة إلى الشاشة الرئيسية»</b> أو <b>«تثبيت التطبيق»</b></li><li>اضغط <b>«إضافة»</b></li>";
+      }
+    }
+  }
+  function doInstall(){
+    if(installEvt){
+      var ev = installEvt;
+      installEvt = null;
+      try{
+        ev.prompt();
+        if(ev.userChoice && ev.userChoice.then){
+          ev.userChoice.then(function(res){
+            if(res && res.outcome === "accepted"){ toast("تمام — نور بقت على الشاشة الرئيسية"); }
+            paintInstall();
+          }).catch(function(){ paintInstall(); });
+        }
+      }catch(e){ paintInstall(); }
+      return;
+    }
+    /* nothing to prompt: show the manual steps where they are, and say it plainly */
+    var card = document.getElementById("installCard");
+    var steps = document.getElementById("installSteps");
+    if(steps) steps.style.display = "block";
+    if(card && card.scrollIntoView){ card.scrollIntoView({block:"center"}); }
+    toast(isIOS() ? "من سفاري: زرار المشاركة ← إضافة إلى الشاشة الرئيسية" : "من قائمة المتصفح (⋯) ← إضافة إلى الشاشة الرئيسية");
+  }
+  window.addEventListener("beforeinstallprompt", function(e){
+    e.preventDefault();
+    installEvt = e;
+    paintInstall();
+  });
+  window.addEventListener("appinstalled", function(){
+    installEvt = null;
+    toast("نور اتحطّت على الشاشة الرئيسية");
+    paintInstall();
+  });
+  (function(){
+    var a = document.getElementById("installBtn");
+    var b = document.getElementById("installBtnHome");
+    if(a) a.addEventListener("click", doInstall);
+    if(b) b.addEventListener("click", doInstall);
+    paintInstall();
+  })();
+
   if("serviceWorker" in navigator){
     window.addEventListener("load", function(){
+      var hadController = !!navigator.serviceWorker.controller;
+      navigator.serviceWorker.addEventListener("controllerchange", function(){
+        /* a new build took over: reload once so he never keeps looking at an old copy */
+        if(!hadController || swReloaded) return;
+        swReloaded = true;
+        location.reload();
+      });
       navigator.serviceWorker.register("sw.js", {updateViaCache:"none"}).then(function(reg){
         reg.addEventListener("updatefound", function(){ /* silent */ });
+        reg.update().catch(function(){});
       }).catch(function(){ /* offline mode unavailable */ });
     });
   }
