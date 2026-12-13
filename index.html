@@ -497,7 +497,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v96</div>
+  <div class="buildtag" id="buildTag">v97</div>
 </header>
 
 <main>
@@ -1119,14 +1119,17 @@ var FACES = window.NOOR_FACES || {};
     if(v && String(v.lang || "").toLowerCase().indexOf(lang) === 0) return v;
     return null;
   }
+  var VOICE_PATH = ""; /* gemini | net | device | none */
   function voiceStatus(){
     var el = document.getElementById("voiceNow");
     if(!el) return;
-    var who = "";
-    if(AI.voice && AI.key){ who = "نور (" + AI.voice + ") · جوجل"; }
-    else if(AI.devVoice){ who = AI.devVoice.name + (AI.devVoice.lang ? " (" + AI.devVoice.lang + ")" : "") + " · صوت الجهاز"; }
-    else if(AI.voice){ who = "الصوت الافتراضي للجهاز — صوت جوجل (" + AI.voice + ") محتاج مفتاح"; }
-    else { who = "الصوت الافتراضي للجهاز"; }
+    var who;
+    if(VOICE_PATH === "gemini"){ who = "نور (" + (AI.voice || "جوجل") + ") · جوجل"; }
+    else if(VOICE_PATH === "net"){ who = "صوت من النت (MP3)"; }
+    else if(VOICE_PATH === "device"){ who = "صوت الجهاز"; }
+    else if(VOICE_PATH === "none"){ who = "الصوت مش شغال — دوس «اسمع» تحت الرد"; }
+    else if(AI.voice && AI.key){ who = "جاهز · نور (" + AI.voice + ") · جوجل"; }
+    else { who = "لسه مسمعتش حاجة"; }
     el.textContent = "بتتكلم بصوت: " + who;
   }
   function speakBoth(en, ar, doneAll){
@@ -1134,9 +1137,8 @@ var FACES = window.NOOR_FACES || {};
     var arV = localVoiceFor("ar");
     if(!arV) arV = pickArabicVoice();
     if(!arVoice && ar && arV) arVoice = arV;
-    if(en && ar && (arV || arVoice)) say(en, function(){ sayArabic(ar, doneAll, arV); }, enV);
-    else if(en) say(en, function(){ if(ar) sayArabic(ar, doneAll, arV); else if(doneAll) doneAll(); }, enV);
-    else if(ar && (arV || arVoice)) sayArabic(ar, doneAll, arV);
+    if(en) say(en, function(){ if(ar) sayArabic(ar, doneAll, arV); else if(doneAll) doneAll(); }, enV);
+    else if(ar) sayArabic(ar, doneAll, arV);
     else if(doneAll) doneAll();
   }
   var voiceNoteTimer = null;
@@ -1710,8 +1712,9 @@ var FACES = window.NOOR_FACES || {};
     var parts = gtChunks(text);
     if(!parts.length){ if(onDone) onDone(); return; }
     var i = 0, ended = false, guard = null;
-    function fail(){ if(ended) return; ended = true; if(guard) clearTimeout(guard); GT_STATE = 2; diagLog("gt tts failed"); if(onFail) onFail(); }
-    function ok(){ if(ended) return; ended = true; if(guard) clearTimeout(guard); GT_STATE = 1; if(onDone) onDone(); }
+    var blocked = false;
+    function fail(){ if(ended) return; ended = true; if(guard) clearTimeout(guard); if(!blocked) GT_STATE = 2; diagLog("gt tts failed" + (blocked ? " (blocked)" : "")); VOICE_PATH = blocked ? "none" : "device"; voiceStatus(); if(onFail) onFail(); }
+    function ok(){ if(ended) return; ended = true; if(guard) clearTimeout(guard); GT_STATE = 1; VOICE_PATH = "net"; voiceStatus(); if(onDone) onDone(); }
     function next(){
       if(i >= parts.length){ ok(); return; }
       var cands = gtCandidates(parts[i++]), cj = 0;
@@ -1722,8 +1725,8 @@ var FACES = window.NOOR_FACES || {};
         a.onended = next;
         a.onerror = tryNext;
         var p = null;
-        try{ p = a.play(); }catch(e){ tryNext(); return; }
-        if(p && p.catch) p.catch(tryNext);
+        try{ p = a.play(); }catch(e){ if(e && e.name === "NotAllowedError"){ blocked = true; voiceNote("الصوت مرفوض — دوس «اسمع» تحت الرد"); } tryNext(); return; }
+        if(p && p.catch) p.catch(function(err){ if(err && err.name === "NotAllowedError"){ blocked = true; voiceNote("الصوت مرفوض — دوس «اسمع» تحت الرد"); } tryNext(); });
       }
       tryNext();
     }
@@ -1803,6 +1806,7 @@ var FACES = window.NOOR_FACES || {};
     if(chosen){ try{ u.voice = chosen; }catch(e){} u.lang = chosen.lang || "en-US"; }
     window.__noorLastVoice = chosen ? chosen.name : "";
     if(!voice) voice = pickVoice();
+    var noVoice = !chosen && !voice;
     if(!voice && !say._warned){
       say._warned = true;
       toast("مفيش صوت إنجليزي على الجهاز. نزّل حزمة اللغة الإنجليزية من إعدادات الصوت.");
@@ -1823,7 +1827,7 @@ var FACES = window.NOOR_FACES || {};
       if(sp && !talking){ talking = true; startMouth(); }
       if(Date.now() - started > Math.min(25000, 110 * String(text).length + 4000)){ clearInterval(window.__ttsPoll); }
     }, 120);
-    setTimeout(function(){ if(talking){ talking = false; stopMouth(); } finish(); }, Math.min(25000, 110 * String(text).length + 2500));
+    setTimeout(function(){ if(talking){ talking = false; stopMouth(); } finish(); }, noVoice ? 1500 : Math.min(25000, 110 * String(text).length + 2500));
   }
 
   var _sayBtn = $("sayBtn");
@@ -1941,7 +1945,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v96";
+  var BUILD = "v97";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
@@ -3556,6 +3560,7 @@ var COURSE = [
                 speakLocal(repV, doneAll);
                 return;
               }
+              VOICE_PATH = "gemini"; voiceStatus();
               playUrl(url, doneAll);
             });
           } else {
@@ -3650,6 +3655,7 @@ var COURSE = [
               speakBoth(en, ar, spoken);
               return;
             }
+            VOICE_PATH = "gemini"; voiceStatus();
             playUrl(url, spoken);
           });
         } else {
