@@ -33,6 +33,7 @@
 
 
 
+
 <html lang="ar" dir="rtl">
 <head>
   <meta name="referrer" content="no-referrer">
@@ -536,7 +537,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v136</div>
+  <div class="buildtag" id="buildTag">v137</div>
 </header>
 
 <main>
@@ -836,7 +837,6 @@ nav a.active svg{color:var(--red)}
       <h2>نور</h2>
       <p>مدرّسة إنجليزي بتفهم مصري. بتسمعك، بتصحّحلك، وبتشرحلك الغلط بالمصري زي صاحبك مش زي كتاب.</p>
     </div>
-
     <div class="card">
       <ul class="about-list">
         <li>
@@ -2211,7 +2211,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v136";
+  var BUILD = "v137";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
@@ -3997,28 +3997,66 @@ var COURSE = [
   }
 
   /* the recognizer owns the mic: no stream, no recorder next to it */
-  /* the APK's own speech recognizer talks to the page through this bridge */
+  /* the APK's own recognizer. NoorNative is the bridge in the installed build:
+     NoorNative.start(id, lang) and the answer comes back on window.__noorVoice with that same id. */
+  var NATIVE_ID = "";
+  function nativeBridge(){ try{ return window.NativeASR || window.NoorNative || null; }catch(e){ return null; } }
+  function nativeStart(lang){
+    var br = nativeBridge();
+    if(!br || !br.start) return false;
+    NATIVE_ID = "noor" + Date.now() + Math.floor(Math.random() * 1000);
+    try{
+      if(window.NativeASR && window.NativeASR.start){ window.NativeASR.start(lang || recLang); diagLog("native asr start " + NATIVE_ID); return true; }
+      br.start(NATIVE_ID, lang || recLang);
+      diagLog("native bridge start " + NATIVE_ID + " lang=" + (lang || recLang));
+      return true;
+    }catch(e){ diagLog("native start throw: " + e.name); return false; }
+  }
+  function nativeIdOk(id){ return !id || !NATIVE_ID || id === NATIVE_ID; }
+  window.__noorVoice = {
+    onstart: function(id){
+      if(!nativeIdOk(id)) return;
+      diagLog("noorVoice onstart");
+      homeState("بتسمعك… اتكلم");
+    },
+    onpartial: function(id, text){
+      if(!nativeIdOk(id)) return;
+      homeTxt = String(text || "");
+      if(homeTxt) homeState("سامع: " + homeTxt.slice(0, 42));
+    },
+    onfinal: function(id, text){
+      if(!nativeIdOk(id)) return;
+      var t = String(text || "").trim();
+      diagLog("noorVoice onfinal len=" + t.length);
+      if(!homeBusy) return;
+      if(!t){ homeState("مسمعتش — جرّب تاني"); endTurn(); return; }
+      homeTxt = t + " ";
+      endTurn();
+    },
+    onerror: function(id, code){
+      if(!nativeIdOk(id)) return;
+      var c = String(code || "");
+      diagLog("noorVoice onerror " + c);
+      if(!homeBusy) return;
+      if(c === "no-speech") homeState("مسمعتش — جرّب تاني");
+      else if(c === "not-allowed" || c === "service-not-allowed"){ homeState("المايك مرفوض — اسمحله من إعدادات التطبيق"); toast("المايك مرفوض، افتح الإعدادات واسمحله"); }
+      else homeState("المايك مش متاح — اكتب رسالتك");
+      endTurn();
+    },
+    onend: function(id){
+      if(!nativeIdOk(id)) return;
+      diagLog("noorVoice onend");
+    }
+  };
+  /* a future bridge that answers on one callback */
   window.onNativeASR = function(raw){
     try{
       var d = (typeof raw === "string") ? JSON.parse(raw) : (raw || {});
-      if(d && d.type === "error"){
-        diagLog("native asr error: " + (d.code || "?"));
-        if(!homeBusy) return;
-        homeState("المايك مش متاح هنا — اكتب في الخانة تحت");
-        endTurn();
-        return;
-      }
-      var txt = String((d && d.text) || "").trim();
-      diagLog("native asr result len=" + txt.length);
-      if(!homeBusy) return;
-      if(!txt){ homeState("مسمعتش — جرّب تاني"); endTurn(); return; }
-      homeTxt = txt + " ";
-      homeState("سامع: " + txt.slice(0, 42));
-      endTurn();
-    }catch(e){ diagLog("native asr parse: " + e); }
+      if(d && d.type === "error"){ window.__noorVoice.onerror(NATIVE_ID, d.code); return; }
+      window.__noorVoice.onfinal(NATIVE_ID, (d && d.text) || "");
+    }catch(e){ diagLog("onNativeASR parse: " + e); }
   };
-  function nativeBridge(){ try{ return window.NativeASR || window.NoorNative || null; }catch(e){ return null; } }
-  /* every mic button goes to the APK's own recognizer when the bridge is there */
+  /* every mic button goes to the bridge when it is there; chrome keeps its own recognizer */
   (function(){
     var ids = ["sayMic", "freeMic", "homeMic"];
     for(var i = 0; i < ids.length; i++){
@@ -4031,23 +4069,16 @@ var COURSE = [
           var ok = true;
           try{ if(br.isAvailable && br.isAvailable() === false) ok = false; }catch(e){}
           if(!ok){ ev.stopImmediatePropagation(); toast("المايك مش متاح على الجهاز — اكتب رسالتك"); return; }
-          try{
-            ev.stopImmediatePropagation();
-            diagLog("native bridge start " + id + " lang=" + recLang);
-            homeBusy = true; homeTxt = ""; srRetries = 0;
-            homeState("بتسمعك… اتكلم"); faceListening();
-            br.start(recLang);
-          }catch(e){ diagLog("native bridge throw: " + e.name); }
+          ev.stopImmediatePropagation();
+          homeBusy = true; homeTxt = ""; srRetries = 0;
+          homeState("بتسمعك… اتكلم"); faceListening();
+          if(!nativeStart(recLang)){ diagLog("native start failed for " + id); }
         }, true);
       })(ids[i]);
     }
   })();
   function startSR(){
-    var BR = nativeBridge();
-    if(BR && BR.start){
-      try{ diagLog("native asr start lang=" + recLang); BR.start(recLang); setExpression("asking"); return; }
-      catch(e){ diagLog("native asr throw: " + e.name); }
-    }
+    if(nativeStart(recLang)){ setExpression("asking"); return; }
     if(!SRClass){ showNoSr(); return; }
     try{
       homeSR = new SRClass();
