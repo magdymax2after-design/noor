@@ -180,6 +180,13 @@ main{padding:14px 14px 6px;max-width:480px;margin:0 auto}
   .vrow button{border:1px solid var(--line);background:#FBEAE6;color:var(--red-d);border-radius:9px;
     padding:6px 10px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
   .vrow.sel{border-color:var(--red);box-shadow:0 0 0 2px rgba(190,58,46,.12)}
+  .vsec{border:1px solid var(--line);border-radius:12px;margin:8px 0;padding:0 10px;background:#FFFDF9}
+  .vsec>summary{cursor:pointer;list-style:none;font-size:12.5px;font-weight:800;color:var(--red-d);padding:9px 0}
+  .vsec>summary::-webkit-details-marker{display:none}
+  .vsec>summary::before{content:"▸ ";font-weight:700}
+  .vsec[open]>summary::before{content:"▾ "}
+  .vsec .vrow{border:0;border-top:1px solid var(--line);border-radius:0;padding:7px 0}
+  .vsec .vrow:first-of-type{border-top:0}
   .lvcard{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:14px;
     padding:10px 12px;margin-top:8px;background:#fff;cursor:pointer}
   .lvcard.locked{background:#F7F1E8;opacity:.85}
@@ -538,11 +545,18 @@ nav a.active svg{color:var(--red)}
   border-radius:0;box-shadow:none;overflow:hidden;background:#8C8C8C;
 }
 #sc-home .hero .face{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto}
-/* the art is one square bust: keep the stage square so the mouth and blink patches stay glued to the face,
-   and let the hero crop the sides instead of squeezing the face */
+/* v141: the art is one full-body 1080x1920 frame (9:16). the stage keeps that ratio so the mouth
+   patches land on the lips, and the hero crops the sides instead of squeezing her */
 #sc-home .hero .stage{
-  position:absolute;top:0;bottom:0;left:50%;right:auto;height:100%;
+  position:absolute;top:0;bottom:0;left:50%;right:auto;height:100%;aspect-ratio:9/16;
   width:var(--stage-w, 100%);transform:translateX(-50%);
+}
+#sc-home .hero .face .patch{
+  position:absolute;display:block;background-repeat:no-repeat;background-size:600% 300%;
+  background-position:0% 0%;pointer-events:none;z-index:4;
+  /* v141: feather the patch's top/bottom edge so the cut line doesn't read on the cheeks */
+  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 8%,#000 92%,transparent 100%);
+  mask-image:linear-gradient(180deg,transparent 0,#000 8%,#000 92%,transparent 100%);
 }
 #sc-home .hero .stage .lyr{object-fit:cover;object-position:top center}
 
@@ -683,7 +697,7 @@ body.on-home{padding-bottom:0}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v140</div>
+  <div class="buildtag" id="buildTag">v141</div>
 </header>
 
 <main>
@@ -700,7 +714,7 @@ body.on-home{padding-bottom:0}
             <img class="base" id="faceBase" src="" alt="نور، مدرّسة الإنجليزي">
             <img class="base" id="faceBase2" src="" alt="" aria-hidden="true" style="opacity:0">
             <img class="hair" id="faceHair" alt="" aria-hidden="true">
-            <img class="patch" id="faceMouth" alt="" aria-hidden="true" style="visibility:hidden">
+            <div class="patch" id="faceMouth" aria-hidden="true" style="visibility:hidden"></div>
             <img class="patch" id="faceBlink" alt="" aria-hidden="true" style="visibility:hidden">
           </div>
           <img class="lyr hands" id="handA" alt="" aria-hidden="true">
@@ -1318,9 +1332,44 @@ var FACES = window.NOOR_FACES || {};
   var NET_FIRST = false; /* the chosen voice failed: speak from the network instead of the phone */
   var TTS_LAST = "";   /* the exact reason the Gemini voice failed, shown in the label */
   var TTS_QUOTA = false; /* 429 seen: stop asking Google again this session */
-  var VOICE_SRC = VOICE_SRC_INIT || "callirrhoe"; /* his own voice, stored in localStorage */
+  var VOICE_SRC = VOICE_SRC_INIT || "salma-warm"; /* the chosen voice row, stored in localStorage */
+  /* v141: the voice cabinet. every row that carries `voice` speaks through the worker as ?voice=&rate=&pitch= */
+  var VOICE_ROWS = [
+    {id:"callirrhoe", name:"صوتي (دافٍ - سيرفر)", sub:"صوت نور الأصلي · ١٠ مرات في اليوم", group:"own"},
+    {id:"salma-warm",    name:"دافي",        sub:"مصري · الافتراضي",        voice:"ar-EG-SalmaNeural", rate:"-10%", pitch:"-2Hz",  group:"eg"},
+    {id:"salma-calm",    name:"هادي",        sub:"مصري · أهدى شوية",        voice:"ar-EG-SalmaNeural", rate:"-5%",  pitch:"-1Hz",  group:"eg"},
+    {id:"salma-plain",   name:"عادي",        sub:"مصري · من غير تعديل",     voice:"ar-EG-SalmaNeural", rate:"0%",   pitch:"0Hz",   group:"eg"},
+    {id:"salma-soft",    name:"هادئ جدًا",   sub:"مصري · بطيء وواطي",       voice:"ar-EG-SalmaNeural", rate:"-15%", pitch:"-3Hz",  group:"eg"},
+    {id:"salma-lively",  name:"نشيط",        sub:"مصري · أسرع ونبرة أعلى",  voice:"ar-EG-SalmaNeural", rate:"+5%",  pitch:"+1Hz",  group:"eg"},
+    {id:"salma-balance", name:"متوازن",      sub:"مصري · في النص",          voice:"ar-EG-SalmaNeural", rate:"-8%",  pitch:"-2Hz",  group:"eg"},
+    {id:"salma-low",     name:"نبرة أوطى",   sub:"مصري · نبرة واطية",       voice:"ar-EG-SalmaNeural", rate:"-10%", pitch:"-15Hz", group:"eg"},
+    {id:"salma-story",   name:"حكّاء",       sub:"مصري · أوطى وأبطأ",       voice:"ar-EG-SalmaNeural", rate:"-12%", pitch:"-25Hz", group:"eg"},
+    {id:"ar-sa", name:"زرية",   sub:"السعودية", voice:"ar-SA-ZariyahNeural", group:"ar"},
+    {id:"ar-ae", name:"فاطمة",  sub:"الإمارات", voice:"ar-AE-FatimaNeural",  group:"ar"},
+    {id:"ar-sy", name:"أماني",  sub:"سوريا",    voice:"ar-SY-AmanyNeural",   group:"ar"},
+    {id:"ar-jo", name:"سناء",   sub:"الأردن",   voice:"ar-JO-SanaNeural",    group:"ar"},
+    {id:"ar-lb", name:"ليلى",   sub:"لبنان",    voice:"ar-LB-LaylaNeural",   group:"ar"},
+    {id:"ar-kw", name:"نورة",   sub:"الكويت",   voice:"ar-KW-NouraNeural",   group:"ar"},
+    {id:"ar-qa", name:"أمل",    sub:"قطر",      voice:"ar-QA-AmalNeural",    group:"ar"},
+    {id:"ar-bh", name:"ليلى",   sub:"البحرين",  voice:"ar-BH-LailaNeural",   group:"ar"},
+    {id:"ar-om", name:"عائشة",  sub:"عُمان",     voice:"ar-OM-AyshaNeural",   group:"ar"},
+    {id:"ar-iq", name:"رنا",    sub:"العراق",   voice:"ar-IQ-RanaNeural",    group:"ar"},
+    {id:"ar-ma", name:"منى",    sub:"المغرب",   voice:"ar-MA-MounaNeural",   group:"ar"},
+    {id:"ar-dz", name:"أمينة",  sub:"الجزائر",  voice:"ar-DZ-AminaNeural",   group:"ar"},
+    {id:"ar-tn", name:"ريم",    sub:"تونس",     voice:"ar-TN-ReemNeural",    group:"ar"},
+    {id:"ar-ly", name:"إيمان",  sub:"ليبيا",    voice:"ar-LY-ImanNeural",    group:"ar"},
+    {id:"ar-ye", name:"مريم",   sub:"اليمن",    voice:"ar-YE-MaryamNeural",  group:"ar"},
+    {id:"ava",     name:"Ava",     sub:"متعدد اللغات", voice:"en-US-AvaMultilingualNeural",     group:"multi"},
+    {id:"emma",    name:"Emma",    sub:"متعدد اللغات", voice:"en-US-EmmaMultilingualNeural",    group:"multi"},
+    {id:"thalita", name:"Thalita", sub:"متعدد اللغات", voice:"pt-BR-ThalitaMultilingualNeural", group:"multi"},
+    {id:"gt", name:"جوجل ترانسليت", sub:"صوت جوجل المجاني", group:"gt"}
+  ];
+  var VOICE_ROW = {};
+  VOICE_ROWS.forEach(function(r){ VOICE_ROW[r.id] = r; });
   function voiceName(src){
-    return ({callirrhoe: "دافٍ", edge: "سلمى", device: "الجهاز", gemini: "دافي", net: "طبيعي"})[src] || "";
+    var r = VOICE_ROW[src];
+    if(r) return r.name;
+    return ({device: "الجهاز", gemini: "دافي", net: "طبيعي"})[src] || "";
   }
   function voiceStatus(){
     var el = document.getElementById("voiceNow");
@@ -1386,58 +1435,74 @@ var FACES = window.NOOR_FACES || {};
     }
     if(!box) return;
     box.innerHTML = "";
-    /* --- try every voice source here and pick with your ears --- */
-    var srcHead = document.createElement("div");
-    srcHead.className = "vgroup";
-    srcHead.textContent = "جرّب المصادر بنفسك — دوس «اسمع» واختار اللي يعجبك";
-    box.appendChild(srcHead);
-    var SOURCES = [
-      {id: "callirrhoe", name: "صوتي (دافٍ - سيرفر)", run: function(t, cb){
-        workerTts(t, function(err, url){ if(url) playUrl(url, null); cb(err); }, "callirrhoe");
-      }},
-      {id: "net", name: "صوت من النت", run: function(t, cb){
-        netSay(t, function(err, url){ if(url) playUrl(url, null); cb(err); });
-      }},
-      {id: "edge", name: "سلمى (مصرية)", run: function(t, cb){
-        salmaSay(t, function(err, url){ if(url) playUrl(url, null); cb(err); });
-      }}
+    /* --- v141: the whole cabinet, in collapsible sections --- */
+    var GROUPS = [
+      {key: "own",   title: "صوتي",                    open: true},
+      {key: "eg",    title: "مصري — سلمى بنبرات (٨)",   open: false},
+      {key: "ar",    title: "عربي — لهجات تانية (١٥)",  open: false},
+      {key: "multi", title: "متعدد اللغات (٣)",         open: false},
+      {key: "gt",    title: "جوجل ترانسليت (١)",        open: false}
     ];
-    SOURCES.forEach(function(src){
+    function speakRow(r, b, st){
+      b.textContent = "…"; st.style.color = "#7D6A62"; st.textContent = "بجرب…";
+      primeAudio();
+      function done(err){
+        b.textContent = "اسمع";
+        if(err){ st.style.color = "#8E2419"; st.textContent = voiceFailText(r.id, err); diagLog("voice " + r.name + ": " + err); return; }
+        st.style.color = "#1f6b33"; st.textContent = "شغال ✓";
+        diagLog("voice " + r.name + ": ok");
+      }
+      if(r.id === "callirrhoe"){ workerTts(TTS_SENTENCE, function(e, u){ if(u) playUrl(u, null); done(e); }, "callirrhoe"); return; }
+      if(r.id === "gt"){ gtSay(TTS_SENTENCE, function(){ done(null); }, function(e){ done(e || "gt"); }); return; }
+      workerTts(TTS_SENTENCE, function(e, u){ if(u) playUrl(u, null); done(e); }, r);
+    }
+    function rowEl(r){
       var row = document.createElement("div");
-      row.className = "vrow" + (VOICE_SRC === src.id ? " sel" : "");
+      row.className = "vrow" + (VOICE_SRC === r.id ? " sel" : "");
       var nm = document.createElement("div");
       nm.className = "vname";
-      nm.textContent = src.name;
+      nm.textContent = r.name;
+      if(r.sub){ var sm = document.createElement("small"); sm.textContent = r.sub; nm.appendChild(sm); }
       var b = document.createElement("button");
       b.type = "button"; b.textContent = "اسمع";
       var st = document.createElement("small");
       st.style.cssText = "display:block;margin-top:4px;font-size:11px;color:#8E2419";
-      b.addEventListener("click", function(){
-        b.textContent = "…"; st.style.color = "#7D6A62"; st.textContent = "بجرب…";
-        primeAudio();
-        src.run(TTS_SENTENCE, function(err){
-          b.textContent = "اسمع";
-          if(err){ st.style.color = "#8E2419"; st.textContent = voiceFailText(src.id, err); diagLog("voice source " + src.name + ": " + err); return; }
-          st.style.color = "#1f6b33"; st.textContent = "شغال ✓";
-          diagLog("voice source " + src.name + ": ok");
-        });
-      });
+      b.addEventListener("click", function(){ speakRow(r, b, st); });
       var sel = document.createElement("button");
       sel.type = "button";
-      sel.textContent = (VOICE_SRC === src.id) ? "مختار" : "اختار";
+      sel.textContent = (VOICE_SRC === r.id) ? "مختار" : "اختار";
       sel.style.fontWeight = "800";
       sel.addEventListener("click", function(){
-        VOICE_SRC = src.id;
+        VOICE_SRC = r.id;
         try{ localStorage.setItem("noor.voicesrc.v1", VOICE_SRC); }catch(e){}
         paintVoices();
         voiceStatus();
-        toast("صوت نور بقى: " + voiceName(VOICE_SRC));
+        toast("صوت نور بقى: " + r.name);
       });
       row.appendChild(nm); row.appendChild(b); row.appendChild(sel); row.appendChild(st);
-      box.appendChild(row);
+      return row;
+    }
+    GROUPS.forEach(function(g){
+      var rows = VOICE_ROWS.filter(function(r){ return r.group === g.key; });
+      if(!rows.length) return;
+      if(g.key === "own"){
+        var h0 = document.createElement("div");
+        h0.className = "vgroup";
+        h0.textContent = "جرّب الأصوات بنفسك — دوس «اسمع» واختار اللي يعجبك";
+        box.appendChild(h0);
+        rows.forEach(function(r){ box.appendChild(rowEl(r)); });
+        return;
+      }
+      var d = document.createElement("details");
+      d.className = "vsec";
+      var picked = rows.filter(function(r){ return r.id === VOICE_SRC; })[0];
+      if(g.open || picked) d.open = true;
+      var sm2 = document.createElement("summary");
+      sm2.textContent = g.title + (picked ? " · " + picked.name : "");
+      d.appendChild(sm2);
+      rows.forEach(function(r){ d.appendChild(rowEl(r)); });
+      box.appendChild(d);
     });
-    /* v139: the Google client-key voice list is gone. Callirrhoe is the first server row above,
-       and the other names (Leda and friends) only confused him. */
 
     /* v139: the phone's own voices sit at the very end, under a small heading, marked as not recommended */
     var dh = document.createElement("div");
@@ -1644,7 +1709,7 @@ var FACES = window.NOOR_FACES || {};
   var faceBase = $("faceBase"), faceMouth = $("faceMouth"), faceBlink = $("faceBlink"), faceHair = $("faceHair");
   var expression = "neutral", mouthState = "closed";
   var mouthTimer = null, blinkTimer = null, talking = false, mouthStep = 0;
-  var MOUTH_RECT = {l:"44.3548%", t:"34.7222%", w:"20.1613%", h:"18.5185%"};
+  var MOUTH_RECT = {l:"41.667%", t:"12.500%", w:"17.593%", h:"6.250%"};  /* v141: measured on the 1080x1920 frame */
   var EYES_RECT  = {l:"33.2661%", t:"16.6667%", w:"36.2903%", h:"22.2222%"};
 
   function place(el, r){
@@ -1660,6 +1725,7 @@ var FACES = window.NOOR_FACES || {};
   var faceBase2 = $("faceBase2"), baseFront = null;
 
   function swapBase(src){
+    if(STAGE.bases) return;   /* v141: the 9:16 art pack drives the base via artSetBase; the old square frames stay out */
     if(faceHair) faceHair.src = src;   /* v140: the hair layer is the same frame, moved on its own beat */
     if(!faceBase2){ faceBase.src = src; return; }
     var incoming = (faceBase.style.opacity === "0") ? faceBase : faceBase2;
@@ -1759,6 +1825,22 @@ var FACES = window.NOOR_FACES || {};
     },
     mouthFrames: ["closed", "mid", "open", "blink"]
   };
+  /* v141: the full-body art pack — six 1080x1920 bases, one mouth sprite (6 expressions x mid/open/laugh) */
+  STAGE.bases = {
+    neutral: "noor-neutral.jpg",
+    smile: "noor-smile.jpg",
+    thinking: "noor-thinking.jpg",
+    correcting: "noor-correcting.jpg",
+    encouraging: "noor-encouraging.jpg",
+    asking: "noor-asking.jpg"
+  };
+  STAGE.mouthSheet = "noor-mouth.webp";
+  var ART_MOUTH_COLS = ["neutral", "smile", "thinking", "correcting", "encouraging", "asking"];
+  function preloadBases(){
+    if(!STAGE.bases) return;
+    Object.keys(STAGE.bases).forEach(function(k){ var im = new Image(); im.src = STAGE.bases[k]; });
+    if(STAGE.mouthSheet){ var sh = new Image(); sh.src = STAGE.mouthSheet; }
+  }
   var HAND_POSES = STAGE.hands;
   if(window.AVATAR_ART && window.AVATAR_ART.heads){
     STAGE.body = window.AVATAR_ART.body;
@@ -1838,30 +1920,60 @@ var FACES = window.NOOR_FACES || {};
     var h = STAGE.heads && STAGE.heads[STAGE_STATE.expr];
     return h ? h[stageStateName()] : null;
   }
+  function artSetBase(src){
+    if(!faceBase || !src) return;
+    if(faceBase.getAttribute("src") === src) return;
+    faceBase.src = src;
+    faceBase.style.opacity = "1";
+    if(faceBase2) faceBase2.style.opacity = "0";
+  }
+  function artMouthPatch(){
+    if(!faceMouth) return;
+    if(!STAGE.mouthSheet || !STAGE_STATE.mouth || STAGE_STATE.mouth === "closed"){
+      faceMouth.style.visibility = "hidden";
+      return;
+    }
+    var col = ART_MOUTH_COLS.indexOf(STAGE_STATE.expr);
+    if(col < 0) col = 0;
+    var row = (STAGE_STATE.mouth === "mid") ? 0 : (STAGE_STATE.mouth === "open" ? 1 : 2);
+    if(faceMouth.style.backgroundImage.indexOf("noor-mouth") < 0) faceMouth.style.backgroundImage = 'url("' + STAGE.mouthSheet + '")';
+    place(faceMouth, MOUTH_RECT);
+    faceMouth.style.backgroundPosition = (col * 20) + "% " + (row * 50) + "%";
+    faceMouth.style.visibility = "visible";
+  }
   function stageApply(){
     if(!artOn) return;
+    if(STAGE.bases && STAGE.bases[STAGE_STATE.expr]){ artSetBase(STAGE.bases[STAGE_STATE.expr]); artMouthPatch(); return; }
     var src = stageHeadSrc();
     if(src) swapBase(src);
   }
   window.NoorStage = {
     art: STAGE,
     apply: function(){
+      var useBases = !!STAGE.bases;
       var b = document.getElementById("stageBody");
-      if(b && STAGE.body){ b.src = STAGE.body; b.style.display = "block"; }
+      if(useBases){
+        /* v141: the old body / pose / hands layers belong to the 1252x1252 kit; hide them so only the 9:16 art shows */
+        ["stageBody","poseA","poseB","handA","handB"].forEach(function(id){
+          var e = document.getElementById(id); if(e){ e.style.display = "none"; e.classList.remove("on"); }
+        });
+      } else if(b && STAGE.body){ b.src = STAGE.body; b.style.display = "block"; }
       var head = document.getElementById("stageHead");
-      if(head && (STAGE.body || STAGE.heads.neutral)){
+      if(head && (STAGE.body || STAGE.heads.neutral || STAGE.bases)){
         head.style.setProperty("--head-o", "50% 78%");
         head.style.transformOrigin = "50% 78%";
       }
       artOn = true;
+      if(faceHair) faceHair.style.display = "none";   /* v141: the full-body frame has no separate hair layer */
       if(faceMouth) faceMouth.style.visibility = "hidden";
       if(faceBlink) faceBlink.style.visibility = "hidden";
-      STAGE_STATE.expr = expression || "neutral";
+      STAGE_STATE.expr = (STAGE.bases && STAGE.bases[expression]) ? expression : "neutral";
       STAGE_STATE.mouth = "closed";
       STAGE_STATE.blink = false;
       stageApply();
-      startHands();
-      return preloadStage();
+      if(!useBases) startHands();
+      setTimeout(preloadBases, 900);
+      return useBases ? Promise.resolve(0) : preloadStage();
     },
     setHand: setHandPose,
     setHead: setHead,
@@ -1921,6 +2033,16 @@ var FACES = window.NOOR_FACES || {};
     document.head.appendChild(sc);
   }
   function setExpression(name){
+    if(artOn && STAGE.bases){
+      var artName = STAGE.bases[name] ? name : "neutral";
+      expression = name;
+      STAGE_STATE.expr = artName; STAGE_STATE.mouth = "closed"; STAGE_STATE.blink = false;
+      stageApply();
+      mouthState = "closed";
+      if(faceBlink) faceBlink.style.visibility = "hidden";
+      setHandPose((HAND_FOR[faceMode] || HAND_FOR.idle)[0]);
+      return;
+    }
     if(!FACES[name] && FACE_SRC[name]){ loadFace(name, function(){ setExpression(name); }); return; }
     expression = FACES[name] ? name : "neutral";
     var ART_ALIAS = {asking: "listening", encouraging: "happy"};
@@ -1986,11 +2108,8 @@ var FACES = window.NOOR_FACES || {};
     }, 90 + Math.floor(Math.random() * 30));
   }
   function blinkOnce(){
-    if(artOn){
-      STAGE_STATE.blink = true; stageApply();
-      setTimeout(function(){ STAGE_STATE.blink = false; stageApply(); }, 110);
-      return;
-    }
+    if(artOn) return;   /* v141: the art pack has no blink frames — eyes stay open */
+
     var f = faceSet(expression);
     if(!f.blink || faceBlink.style.visibility === "visible") return;
     faceBlink.src = f.blink;
@@ -2044,9 +2163,13 @@ var FACES = window.NOOR_FACES || {};
   var WK_URL = "https://noor-tts.magdymax2after.workers.dev/tts";
   var WK_AR = "ar-EG-SalmaNeural";
   var WK_EN = "en-US-AriaNeural";
-  function workerOne(text, voice){
+  function workerOne(text, voice, row){
     var ct = "audio/mpeg";
-    return fetch(WK_URL + "?voice=" + encodeURIComponent(voice) + "&text=" + encodeURIComponent(text))
+    var q = WK_URL + "?voice=" + encodeURIComponent(voice) + "&text=" + encodeURIComponent(text);
+    /* v141: rate/pitch ride on the same request (encodeURIComponent keeps "+5%" as %2B5%25, never a space) */
+    if(row && row.rate) q += "&rate=" + encodeURIComponent(row.rate);
+    if(row && row.pitch) q += "&pitch=" + encodeURIComponent(row.pitch);
+    return fetch(q)
       .then(function(r){
         if(!r.ok) throw new Error("worker http " + r.status);
         ct = r.headers.get("content-type") || ct;
@@ -2057,12 +2180,17 @@ var FACES = window.NOOR_FACES || {};
       });
   }
     function workerTts(text, cb, forceVoice){
-    var parts = (forceVoice === "callirrhoe") ? [{lang: "ar", text: String(text)}] : fpSplit(text);
+    var row = (forceVoice && typeof forceVoice === "object") ? forceVoice : (VOICE_ROW[forceVoice] || null);
+    var own = (forceVoice === "callirrhoe") || (row && row.id === "callirrhoe");
+    var parts = own ? [{lang: "ar", text: String(text)}] : fpSplit(text);
     if(parts.length > 4) parts = [{lang: /[\u0600-\u06FF]/.test(text) ? "ar" : "en", text: String(text)}];
-    var cap = (forceVoice === "callirrhoe") ? 12000 : 4000;
+    var cap = own ? 12000 : (row && row.voice ? 8000 : 4000);
     var settled = false, timer = setTimeout(function(){ if(settled) return; settled = true; cb("worker timeout"); }, cap);
     function fin(e, u){ if(settled) return; settled = true; clearTimeout(timer); cb(e, u); }
-    Promise.all(parts.map(function(p){ return workerOne(p.text, forceVoice || (p.lang === "ar" ? WK_AR : WK_EN)); })).then(function(blobs){
+    Promise.all(parts.map(function(p){
+      var v = own ? "callirrhoe" : ((row && row.voice) ? row.voice : (p.lang === "ar" ? WK_AR : WK_EN));
+      return workerOne(p.text, v, own ? null : row);
+    })).then(function(blobs){
       var total = 0;
       for(var i = 0; i < blobs.length; i++) total += blobs[i].size;
       if(!total){ fin("worker empty"); return; }
@@ -2340,7 +2468,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v140";
+  var BUILD = "v141";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
@@ -3451,6 +3579,20 @@ var FACES = window.NOOR_FACES || {};
   function ttsChain(text, cb){
     var src = VOICE_SRC;
     NET_FIRST = false;
+    if(src === "gt"){
+      gtSay(text, function(){ cb(null, null, "device"); }, function(e){ diagLog("google translate voice: " + e); cb(null, null, "device"); });
+      return;
+    }
+    var rowPick = VOICE_ROW[src];
+    if(rowPick && rowPick.voice){
+      /* v141: the voice he picked in the cabinet speaks the whole reply through the worker */
+      workerTts(text, function(e, u){
+        if(!e && u){ cb(null, u, "edge"); return; }
+        diagLog("worker voice " + rowPick.voice + " unavailable: " + e);
+        netSay(text, cb);
+      }, rowPick);
+      return;
+    }
     if(src === "edge"){
       salmaSay(text, function(e, u, s){
         /* Salma speaks the whole reply; if both roads to her fail the network voice takes over, silently */
@@ -3843,17 +3985,19 @@ var FACES = window.NOOR_FACES || {};
   var FORCE_LANG = ""; /* "" = decide from what was actually said */
   var VOICE_SRC_INIT = (function(){
     var v = "";
-    try{ v = localStorage.getItem("noor.voicesrc.v1") || ""; }catch(e){ return "callirrhoe"; }
-    /* v139: his own voice (callirrhoe) is the hard default. no saved pick means callirrhoe,
-       and any older pick moves to it once, through the v7 migration. after that, manual choice stands. */
+    try{ v = localStorage.getItem("noor.voicesrc.v1") || ""; }catch(e){ return "salma-warm"; }
+    /* v141: the default is «دافي» — Salma at rate -10% / pitch -2Hz. an older pick moves to it once,
+       after that his own choice stands. */
     try{
-      if(!localStorage.getItem("noor.voicesrc.mig.v7")){
-        localStorage.setItem("noor.voicesrc.mig.v7", "1");
-        if(v !== "callirrhoe"){ localStorage.setItem("noor.voicesrc.v1", "callirrhoe"); v = "callirrhoe"; }
+      if(!localStorage.getItem("noor.voicesrc.mig.v141")){
+        localStorage.setItem("noor.voicesrc.mig.v141", "1");
+        localStorage.setItem("noor.voicesrc.v1", "salma-warm"); v = "salma-warm";
       }
     }catch(e){}
-    return v || "callirrhoe";
+    if(v && !VOICE_ROW[v]) v = "salma-warm";
+    return v || "salma-warm";
   })();
+  VOICE_SRC = VOICE_SRC_INIT || "salma-warm";
   function detectLang(text){
     if(FORCE_LANG) return FORCE_LANG;
     return /[\u0600-\u06FF]/.test(String(text || "")) ? "ar" : "en";
@@ -4372,11 +4516,11 @@ var COURSE = [
     var tb = document.querySelector(".topbar"), nv = document.querySelector("nav"), root = document.documentElement;
     if(tb) root.style.setProperty("--topbar-h", Math.round(tb.getBoundingClientRect().height) + "px");
     if(nv) root.style.setProperty("--nav-h", Math.round(nv.getBoundingClientRect().height) + "px");
-    /* the art is square, so the stage is as wide as the portrait is tall: it fills the height and the hero crops the sides */
+    /* v141: the art is 9:16, so the stage is 9/16 of the hero height: it fills the height and the hero crops the sides */
     var hero = document.querySelector("#sc-home .hero");
     if(hero){
       var hh = hero.getBoundingClientRect().height;
-      if(hh > 0) root.style.setProperty("--stage-w", Math.round(hh) + "px");
+      if(hh > 0) root.style.setProperty("--stage-w", Math.round(hh * 9 / 16) + "px");
     }
   }
   function pinChat(){
@@ -4682,8 +4826,8 @@ var COURSE = [
   /* art flag: the kit's head frames are not pixel-aligned across expressions
      (neutral 584x533, welcome 541x533, explaining 527x533), so the figure changes
      size when the expression changes. Off until the frames are aligned. */
-  var ART_ENABLED = false;
-  if(ART_ENABLED && window.AVATAR_ART && window.NoorStage){ window.NoorStage.apply(); }
+  var ART_ENABLED = true;   /* v141: the full-body 9:16 art pack is the live portrait */
+  if(ART_ENABLED && window.NoorStage){ window.NoorStage.apply(); }
 
   /* ---------- install on the home screen ---------- */
   var installEvt = null, swReloaded = false;
