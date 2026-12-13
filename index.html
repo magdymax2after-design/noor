@@ -97,9 +97,10 @@ main{padding:14px 14px 6px;max-width:480px;margin:0 auto}
   .hero .talk .mic{position:relative;overflow:hidden}
   .hero .talk .mic .lvl{position:absolute;left:14px;right:14px;bottom:11px;height:7px;border-radius:4px;
     background:rgba(0,0,0,.32);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35);overflow:hidden}
-  .hero .talk .mic .lvl i{display:block;height:100%;width:0;border-radius:4px;background:#fff;
-    box-shadow:0 0 7px rgba(255,255,255,.95);transition:width 70ms linear}
-  .hero .talk .mic.hot .lvl i{background:#FFE9A8}
+  .hero .talk .mic .lvl i{display:block;height:100%;width:12%;border-radius:4px;background:#fff;
+    box-shadow:0 0 7px rgba(255,255,255,.95)}
+  .hero .talk .mic.listening .lvl i{animation:lvlwave 1.1s ease-in-out infinite}
+  @keyframes lvlwave{0%{width:14%}25%{width:62%}50%{width:34%}75%{width:88%}100%{width:14%}}
   .hero .talk .mic.hot{box-shadow:0 10px 26px rgba(120,20,12,.6), inset 0 -3px 0 rgba(0,0,0,.15)}
   .hero .recbar{display:none;align-items:center;gap:7px;margin:7px auto 0;padding:3px 10px;border-radius:999px;
     background:rgba(0,0,0,.45);color:#fff;font-size:11.5px;font-weight:700;line-height:1;
@@ -110,7 +111,9 @@ main{padding:14px 14px 6px;max-width:480px;margin:0 auto}
   @keyframes recpulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.75)}}
   .hero .recbar .t{font-variant-numeric:tabular-nums;min-width:30px}
   .hero .recbar .lv{width:58px;height:5px;border-radius:3px;background:rgba(255,255,255,.25);overflow:hidden}
-  .hero .recbar .lv i{display:block;height:100%;width:0;border-radius:3px;background:#fff;transition:width 70ms linear}
+  .hero .recbar .lv i{display:block;height:100%;width:14%;border-radius:3px;background:#fff;
+    animation:lvlwave 1.1s ease-in-out infinite}
+  .langbtn{margin-top:2px;margin-inline-start:6px;background:rgba(255,255,255,.22)}
   .convostop{margin-top:2px;border:1px solid rgba(255,255,255,.45);background:rgba(0,0,0,.30);color:#fff;
     border-radius:9px;padding:4px 10px;font:inherit;font-size:11px;font-weight:700;cursor:pointer;
     backdrop-filter:blur(2px)}
@@ -424,7 +427,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v57</div>
+  <div class="buildtag" id="buildTag">v58</div>
 </header>
 
 <main>
@@ -481,6 +484,7 @@ nav a.active svg{color:var(--red)}
       <div class="talk-label" id="homeState">دوس واتكلم مع نور</div>
       <div class="talk-sub" id="homeHint">دوسة تسجل فويس نوت، ونور ترد في الشات اللي فوق.</div>
       <button class="convostop" id="convoStop" type="button" style="display:none">إيقاف المحادثة</button>
+      <button class="convostop langbtn" id="langBtn" type="button" title="لغة التعرّف">إنجليزي</button>
     </div>    </div>
 
     <div id="homeChat" class="homeshat">
@@ -1496,7 +1500,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v57";
+  var BUILD = "v58";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
@@ -2100,6 +2104,7 @@ var FACES = window.NOOR_FACES || {};
     el.className = "msg " + (m.role === "me" ? "me" : "noor");
     if(m.role === "me"){
       if(m.voice){
+        if(!m.en){ var em = document.createElement("div"); em.className = "vempty"; em.textContent = "مسمعتش كلام في الدوسة دي"; el.appendChild(em); }
         var v = document.createElement("div");
         v.className = "vnote";
         var pb = document.createElement("button");
@@ -2175,6 +2180,7 @@ var FACES = window.NOOR_FACES || {};
       return;
     }
     chatLog.slice(-20).forEach(function(m){ box.appendChild(chatBubble(m)); });
+    fitChat();
     if(box.scrollHeight > box.clientHeight) box.scrollTop = box.scrollHeight;
   }
 
@@ -2187,13 +2193,15 @@ var FACES = window.NOOR_FACES || {};
   }
 
 
-  /* ---------- home: voice note + chat + live mic level ---------- */
+  /* ---------- home: speech recognition only (no getUserMedia, no MediaRecorder) ----------
+     Android Chrome gives the mic to ONE API at a time: opening getUserMedia or MediaRecorder
+     next to webkitSpeechRecognition makes the recognizer return no-speech / audio-capture.
+     So the recognizer owns the mic alone; the recording indicator is a CSS animation. */
   var AUDIO = {};
-  var homeRec = null, homeStream = null, homeChunks = [], homeStart = 0, homeSR = null, homeTxt = "", homeBusy = false;
-  var srRetries = 0;
+  var homeSR = null, homeTxt = "", homeBusy = false, srRetries = 0, failStreak = 0;
   var convo = { on: false, auto: false, turnStart: 0, turns: 0 };
-  var meterCtx = null, meterAn = null, meterSrc = null, meterBuf = null, meterTimer = null;
-  var lvlPeak = 0, vad = { had: false, last: 0 }, quietWarned = false;
+  var recLang = "en-US";
+  var recTimer = null;
 
   function homeState(msg){ var el = document.getElementById("homeState"); if(el) el.textContent = msg; }
   function homeStopUI(on){
@@ -2202,12 +2210,6 @@ var FACES = window.NOOR_FACES || {};
     var wrap = m ? m.parentNode : null;
     if(wrap) wrap.classList.toggle("listening", !!on);
   }
-  function homeStopAll(){
-    try{ if(homeSR) homeSR.stop(); }catch(e){}
-    try{ if(homeRec && homeRec.state !== "inactive") homeRec.stop(); }catch(e){}
-    stopMeter();
-  }
-  var recTimer = null;
   function recTick(){
     var el = document.getElementById("recTime");
     if(!el) return;
@@ -2225,84 +2227,35 @@ var FACES = window.NOOR_FACES || {};
   function updateConvoUI(){
     var b = document.getElementById("convoStop");
     if(b) b.style.display = convo.on ? "inline-block" : "none";
+    var l = document.getElementById("langBtn");
+    if(l) l.textContent = (recLang === "ar-EG" ? "عربي" : "إنجليزي");
   }
 
-  /* live mic level: RMS from the same stream, ~20 times a second */
-  function setLevel(pct){
-    var w = Math.max(0, Math.min(100, pct)) + "%";
-    var bar = document.getElementById("micLvlFill");
-    if(bar) bar.style.width = w;
-    var bar2 = document.getElementById("recLvlFill");
-    if(bar2) bar2.style.width = w;
-    var mic = document.getElementById("homeMic");
-    if(mic) mic.classList.toggle("hot", pct > 14);
-    window.__noorLevel = pct;
-  }
-  function stopMeter(){
-    if(meterTimer){ clearInterval(meterTimer); meterTimer = null; }
-    try{ if(meterSrc) meterSrc.disconnect(); }catch(e){}
-    try{ if(meterCtx && meterCtx.state !== "closed") meterCtx.close(); }catch(e){}
-    meterCtx = null; meterAn = null; meterSrc = null;
-    setLevel(0);
-  }
-  function startMeter(stream){
-    stopMeter(); lvlPeak = 0; quietWarned = false; vad = { had: false, last: 0 };
-    var AC = window.AudioContext || window.webkitAudioContext;
-    if(!AC){ diagLog("meter: no AudioContext"); return; }
-    try{
-      meterCtx = new AC();
-      meterSrc = meterCtx.createMediaStreamSource(stream);
-      meterAn = meterCtx.createAnalyser();
-      meterAn.fftSize = 1024;
-      meterAn.smoothingTimeConstant = 0.55;
-      meterSrc.connect(meterAn);
-      meterBuf = new Float32Array(meterAn.fftSize);
-      diagLog("meter: started");
-    }catch(e){ diagLog("meter error: " + (e && e.name)); return; }
-    meterTimer = setInterval(function(){
-      if(!meterAn) return;
-      meterAn.getFloatTimeDomainData(meterBuf);
-      var sum = 0;
-      for(var i = 0; i < meterBuf.length; i++) sum += meterBuf[i] * meterBuf[i];
-      var rms = Math.sqrt(sum / meterBuf.length);
-      var pct = Math.min(100, Math.round(rms * 340));
-      if(pct > lvlPeak) lvlPeak = pct;
-      setLevel(pct);
-      var now = Date.now();
-      if(pct >= 6){ vad.had = true; vad.last = now; }
-      if(homeBusy){
-        if(!quietWarned && now - convo.turnStart > 4500 && lvlPeak < 5){
-          quietWarned = true;
-          homeState("الشريط مش بيتحرك — المايك مش بياخد صوت. شوف إذن المايك أو قرّب من الموبايل");
-          diagLog("meter: no input peak=" + lvlPeak);
-        }
-        var quiet = vad.had ? (now - vad.last > 1300) : (now - convo.turnStart > 3200);
-        if(quiet || (now - convo.turnStart > 20000)) endTurn();
-      }
-    }, 50);
-  }
-
+  /* the recognizer owns the mic: no stream, no recorder next to it */
   function startSR(){
-    if(!SRClass) return;
+    if(!SRClass){ showNoSr(); return; }
     try{
       homeSR = new SRClass();
-      homeSR.lang = "en-US";
-      homeSR.continuous = true;
+      homeSR.lang = recLang;
+      homeSR.continuous = false;
       homeSR.interimResults = true;
       homeSR.maxAlternatives = 1;
-      homeSR.onstart = function(){ diagLog("home onstart"); setExpression("asking"); };
+      homeSR.onstart = function(){ diagLog("home onstart lang=" + recLang); setExpression("asking"); };
       homeSR.onresult = function(e){
         for(var i = e.resultIndex; i < e.results.length; i++){ homeTxt += e.results[i][0].transcript + " "; }
-        homeState("سامع: " + homeTxt.trim().slice(0, 40));
-        vad.had = true; vad.last = Date.now();
+        homeState("سامع: " + homeTxt.trim().slice(0, 42));
       };
       homeSR.onerror = function(e){ diagLog("home onerror: " + e.error); };
       homeSR.onend = function(){
         diagLog("home onend (txt=" + (homeTxt || "-") + ")");
-        if(homeBusy && srRetries < 3){
+        if(!homeBusy) return;
+        if(String(homeTxt || "").trim()){ endTurn(); return; }      // heard something -> answer
+        if(srRetries < 2){                                          // nothing heard -> one retry
           srRetries++;
-          try{ homeSR.start(); diagLog("home restart #" + srRetries); }catch(e){ diagLog("home restart throw: " + (e && e.name)); }
+          try{ homeSR.start(); diagLog("home restart #" + srRetries); }catch(err){ diagLog("restart throw"); endTurn(); }
+          return;
         }
+        endTurn();                                                  // still nothing -> close the turn
       };
       homeSR.start();
       diagLog("home start() called");
@@ -2313,61 +2266,25 @@ var FACES = window.NOOR_FACES || {};
     if(homeBusy) return;
     homeBusy = true; homeTxt = ""; srRetries = 0;
     convo.turnStart = Date.now();
-    homeState(auto ? "بتسمعك… اتكلم" : "بتسجل… دوس تاني عشان تبعت");
+    homeState(auto ? "بتسمعك… اتكلم" : "بتسمعك… اتكلم");
     homeStopUI(true);
     showRecBar(true);
     faceListening();
     if(FAKE_HEARD.length){
       var ft = FAKE_HEARD.shift();
-      setTimeout(function(){ homeTxt = ft + " "; homeState("سامع: " + ft); vad.had = true; vad.last = Date.now(); diagLog("fake heard: " + ft); }, 700);
+      setTimeout(function(){ homeTxt = ft + " "; homeState("سامع: " + ft); diagLog("fake heard: " + ft); }, 700);
     }
-    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder){
-      diagLog("recorder unsupported");
-      var tb0 = document.getElementById("homeTypeBox");
-      if(tb0) tb0.style.display = "block";
-      homeBusy = false; homeStopUI(false); showRecBar(false);
-      return;
-    }
-    navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: false, autoGainControl: true}}).then(function(stream){
-      homeStream = stream; homeChunks = []; homeStart = Date.now();
-      startMeter(stream);
-      homeRec = new MediaRecorder(stream);
-      homeRec.ondataavailable = function(e){ if(e.data && e.data.size) homeChunks.push(e.data); };
-      homeRec.onstop = function(){
-        var dur = (Date.now() - homeStart) / 1000;
-        try{ stream.getTracks().forEach(function(tr){ tr.stop(); }); }catch(e){}
-        stopMeter();
-        showRecBar(false);
-        var ts = Date.now();
-        if(homeChunks.length){
-          AUDIO[ts] = URL.createObjectURL(new Blob(homeChunks, {type: homeChunks[0].type || "audio/webm"}));
-        }
-        homeBusy = false; homeStopUI(false);
-        diagLog("recorder: stopped dur=" + dur.toFixed(1) + " peak=" + lvlPeak);
-        handleChatHeard(homeTxt, {dur: dur, ts: ts, hasAudio: !!homeChunks.length});
-      };
-      homeRec.start();
-      diagLog("recorder: started");
-      startSR();
-    }).catch(function(e){
-      diagLog("recorder error: " + (e && e.name));
-      homeState("مش قادر أوصل للمايك: " + (e && e.name) + " — اكتب في الخانة اللي تحت");
-      var tb = document.getElementById("homeTypeBox");
-      if(tb) tb.style.display = "block";
-      homeBusy = false; homeStopUI(false); stopMeter(); showRecBar(false);
-      convo.auto = false; convo.on = false; updateConvoUI();
-    });
+    startSR();
   }
 
   function endTurn(){
     if(!homeBusy) return;
     homeBusy = false;
     homeStopUI(false);
+    showRecBar(false);
     try{ if(homeSR) homeSR.stop(); }catch(e){}
-    try{
-      if(homeRec && homeRec.state !== "inactive") homeRec.stop();
-      else { stopMeter(); showRecBar(false); handleChatHeard(homeTxt, {dur: 0, ts: Date.now(), hasAudio: false}); }
-    }catch(e){ stopMeter(); showRecBar(false); }
+    homeSR = null;
+    handleChatHeard(homeTxt, {dur: 0, ts: Date.now(), hasAudio: false});
   }
 
   function homeMicPress(){
@@ -2386,7 +2303,14 @@ var FACES = window.NOOR_FACES || {};
     homeState("وقفت المحادثة. دوس المايك لما تحب تكمل");
   });
 
-  /* keep only the last thing Noor said on screen, drop the old voice note */
+  var _lb = document.getElementById("langBtn");
+  if(_lb) _lb.addEventListener("click", function(){
+    recLang = (recLang === "ar-EG") ? "en-US" : "ar-EG";
+    updateConvoUI();
+    toast(recLang === "ar-EG" ? "التعرّف بقى على العربي" : "التعرّف بقى على الإنجليزي");
+  });
+
+  /* keep only the last thing he said + the last reply */
   function trimChat(){
     var lastMe = null, lastNoor = null;
     for(var i = chatLog.length - 1; i >= 0; i--){
@@ -2401,14 +2325,36 @@ var FACES = window.NOOR_FACES || {};
   function afterNoorSpoke(heard){
     if(!convo.on){ homeState("دوس واتكلم مع نور"); return; }
     if(!heard){
-      convo.on = false; convo.auto = false; updateConvoUI();
-      homeState("مش سامعك. دوس المايك وجرب تاني");
+      failStreak++;
+      if(failStreak >= 2){
+        convo.on = false; convo.auto = false; updateConvoUI();
+        homeState("مش سامعك. اتأكد إن المايك مسموح في كروم، وبعدين دوس المايك تاني");
+        var tb = document.getElementById("homeTypeBox");
+        if(tb) tb.style.display = "block";
+        diagLog("convo: stopped after " + failStreak + " empty turns");
+        return;
+      }
+      homeState("مسمعتش حاجة. جرّب تاني");
+      setTimeout(function(){ if(convo.on) startRec(true); }, 800);
       return;
     }
+    failStreak = 0;
     trimChat();
     convo.turns++;
     setTimeout(function(){ if(convo.on && !homeBusy) startRec(true); }, 600);
   }
+
+  /* keep the chat box above the bottom nav */
+  function fitChat(){
+    var log = document.getElementById("chatLog");
+    var nav = document.querySelector("nav");
+    if(!log || !nav) return;
+    var top = log.getBoundingClientRect().top;
+    var navH = nav.getBoundingClientRect().height || 64;
+    var avail = window.innerHeight - top - navH - 18;
+    log.style.maxHeight = Math.max(110, Math.min(avail, 360)) + "px";
+  }
+  window.addEventListener("resize", fitChat);
 
   function handleChatHeard(txt, voice){
     var clean = String(txt || "").trim();
@@ -2605,4 +2551,4 @@ var FACES = window.NOOR_FACES || {};
 })();
 </script>
 </body>
-  </html>
+                          </html>
