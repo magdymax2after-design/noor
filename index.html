@@ -23,6 +23,7 @@
 
 
 
+
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -525,7 +526,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v124</div>
+  <div class="buildtag" id="buildTag">v125</div>
 </header>
 
 <main>
@@ -1159,14 +1160,14 @@ var FACES = window.NOOR_FACES || {};
   var NET_FIRST = false; /* the chosen voice failed: speak from the network instead of the phone */
   var TTS_LAST = "";   /* the exact reason the Gemini voice failed, shown in the label */
   var TTS_QUOTA = false; /* 429 seen: stop asking Google again this session */
-  var VOICE_SRC = VOICE_SRC_INIT || "edge"; /* Salma, stored in localStorage */
+  var VOICE_SRC = VOICE_SRC_INIT || "gemini"; /* his own voice, stored in localStorage */
   function voiceName(src){
-    return ({edge: "سلمى", device: "الجهاز", gemini: "Leda", net: "صوت من النت"})[src] || "";
+    return ({edge: "سلمى", device: "الجهاز", gemini: "دافي", net: "من النت"})[src] || "";
   }
   function voiceStatus(){
     var el = document.getElementById("voiceNow");
     if(!el) return;
-    var src = VOICE_SRC || VOICE_PATH;
+    var src = (VOICE_PATH && voiceName(VOICE_PATH)) ? VOICE_PATH : VOICE_SRC;
     var nm = voiceName(src);
     el.textContent = nm ? ("صوت: " + nm) : "صوت: —";
   }
@@ -1239,9 +1240,9 @@ var FACES = window.NOOR_FACES || {};
       {id: "edge", name: "سلمى (مصرية)", run: function(t, cb){
         salmaSay(t, function(err, url){ if(url) playUrl(url, null); cb(err); });
       }},
-      {id: "gemini", name: "Leda (جوجل)", run: function(t, cb){
+      {id: "gemini", name: "جوجل (دافي)", run: function(t, cb){
         if(!AI.key){ cb("محتاج مفتاح"); return; }
-        ttsSay(t, AI.voice || "Leda", function(err, url){ if(url) playUrl(url, null); cb(err); });
+        ttsSay(t, AI.voice || "Callirrhoe", function(err, url){ if(url) playUrl(url, null); cb(err); });
       }},
       {id: "device", name: "صوت الجهاز", run: function(t, cb){
         var v = pickArabicVoice();
@@ -1482,8 +1483,8 @@ var FACES = window.NOOR_FACES || {};
     var info = document.getElementById("ttsInfo");
     if(!AI.key){ if(info){ info.textContent = "محتاج مفتاح الأول — سجّل المفتاح فوق"; info.className = "aistatus off"; } return; }
     primeAudio();
-    if(info){ info.textContent = "بجرب صوت العقل (" + (AI.voice || "Leda") + ")…"; info.className = "aistatus on"; }
-    ttsSay(TTS_SENTENCE, AI.voice || "Leda", function(err, url){
+    if(info){ info.textContent = "بجرب صوت العقل (" + (AI.voice || "Callirrhoe") + ")…"; info.className = "aistatus on"; }
+    ttsSay(TTS_SENTENCE, AI.voice || "Callirrhoe", function(err, url){
       if(err || !url){
         TTS_LAST = String(err || "no url");
         diagLog("tts test failed: " + TTS_LAST + " :: " + (AI_LAST_ERR || ""));
@@ -1493,7 +1494,7 @@ var FACES = window.NOOR_FACES || {};
       }
       TTS_LAST = "";
       VOICE_PATH = "gemini"; voiceStatus();
-      if(info){ info.textContent = "صوت العقل شغال · " + (AI.voice || "Leda"); info.className = "aistatus on"; }
+      if(info){ info.textContent = "صوت العقل شغال · " + (AI.voice || "Callirrhoe"); info.className = "aistatus on"; }
       playUrl(url, null);
     });
   });
@@ -2159,7 +2160,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v124";
+  var BUILD = "v125";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
@@ -2994,14 +2995,13 @@ var FACES = window.NOOR_FACES || {};
   }
   /* ---------- Noor voice: Gemini TTS with a cache and a daily cap ---------- */
   var VOICES = [
-    {id: "Leda", label: "الافتراضي — دافي"},
-    {id: "Sulafat", label: "دافي"},
-    {id: "Achernar", label: "ناعم"},
-    {id: "Vindemiatrix", label: "لطيف"},
+    {id: "Callirrhoe", label: "الافتراضي — صوت دافي"},
+    {id: "Leda", label: "دافي"},
+    {id: "Sulafat", label: "ناعم"},
     {id: "Aoede", label: "خفيف"},
     {id: "Kore", label: "دافي وواضح"}
   ];
-  var TTS_SENTENCE = "أهلاً يا مجدي، أنا نور. Let's practice English together.";
+    var TTS_SENTENCE = "أهلاً يا مجدي، أنا نور. Let's practice English together.";
   var TTS_DAYCAP = 300;
 
   function ttsDayKey(){ return "noor.ttsday." + new Date().toISOString().slice(0, 10); }
@@ -3252,7 +3252,7 @@ var FACES = window.NOOR_FACES || {};
     }
     if(src === "gemini"){
       if(!AI.key){ NET_FIRST = true; cb(null, null, "device"); return; }
-      ttsSay(text, AI.voice || "Leda", function(e, u){
+      ttsSay(text, AI.voice || "Callirrhoe", function(e, u){
         if(!e && u){ cb(null, u, "gemini"); return; }
         diagLog("leda voice unavailable: " + e);
         NET_FIRST = true;
@@ -3267,8 +3267,59 @@ var FACES = window.NOOR_FACES || {};
     if(src === "device"){ cb(null, null, "device"); return; }
     cb("no source", null, "none");
   }
+  var TTS_API = ""; /* "" untried | "interactions" | "gen" */
+  var TTS_STYLE = "مصري من القاهرة، قريب ودافي، بضحكة مسموعة، هادي";
+  /* Gemini TTS with the style field the 3.8 docs describe; if the API says no, the plain call is used instead */
+  function ttsInteractions(text, voice, cb){
+    var body = {
+      model: "gemini-3.8-flash-tts",
+      input: [{type: "user_input", content: [{type: "text", text: text, annotations: [{type: "speech_metadata", style: TTS_STYLE}]}]}],
+      response_format: {type: "audio"},
+      generation_config: {speech_config: [{voice: voice}]}
+    };
+    fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
+      method: "POST",
+      headers: {"Content-Type": "application/json", "x-goog-api-key": AI.key},
+      body: JSON.stringify(body)
+    }).then(function(r){
+      return r.json().then(function(j){ return {status: r.status, body: j}; });
+    }).then(function(o){
+      var d = apiErrDetail(o.body);
+      if(o.status === 429){ TTS_QUOTA = true; cb("quota"); return; }
+      if(o.status !== 200){ diagLog("tts interactions -> " + o.status + " " + String(d.message || "").slice(0, 120)); cb("interactions " + o.status); return; }
+      var steps = o.body.steps || [], data = "";
+      for(var i = 0; i < steps.length; i++){
+        var c = steps[i].content || [];
+        for(var j = 0; j < c.length; j++){ if(c[j].data) data = c[j].data; }
+      }
+      if(!data){ diagLog("tts interactions: no audio in response"); cb("interactions no audio"); return; }
+      cb(null, data, "audio/wav");
+    }).catch(function(){ cb("interactions net"); });
+  }
   function ttsSay(text, voice, cb){
     var key = hashStr(text + "|" + voice);
+    cacheGet(key, function(blob){
+      if(blob){ cb(null, URL.createObjectURL(blob), true); return; }
+      if(TTS_QUOTA){ cb("quota"); return; }
+      if(ttsUsed() >= TTS_DAYCAP){ cb("daycap"); return; }
+      if(TTS_API === "gen"){ ttsSayGem(text, voice, cb); return; }
+      ttsInteractions(text, voice, function(e2, b64, mime){
+        if(!e2 && b64){
+          TTS_API = "interactions";
+          var wav = audioBlobFrom({data: b64, mimeType: mime || "audio/wav"});
+          cachePut(key, wav);
+          ttsBump();
+          cb(null, URL.createObjectURL(wav), false);
+          return;
+        }
+        if(e2 === "quota"){ cb("quota"); return; }
+        TTS_API = "gen";
+        ttsSayGem(text, voice, cb);
+      });
+    });
+  }
+  function ttsSayGem(text, voice, cb){
+      var key = hashStr(text + "|" + voice);
     cacheGet(key, function(blob){
       if(blob){ cb(null, URL.createObjectURL(blob), true); return; }
       if(ttsUsed() >= TTS_DAYCAP){ cb("الحد اليومي للتطبيق (" + TTS_DAYCAP + " تجارب) خلص"); return; }
@@ -3527,13 +3578,13 @@ var FACES = window.NOOR_FACES || {};
   var VOICE_SRC_INIT = (function(){
     var v = "";
     try{ v = localStorage.getItem("noor.voicesrc.v1") || ""; }catch(e){ return ""; }
-    /* Salma works now through a second server, so she is the default again. this runs once;
+    /* Google with his own voice is the default now. this runs once;
        a choice he makes in the list after this stays exactly as he made it. */
     try{
-      if((v === "" || v === "device") && !localStorage.getItem("noor.voicesrc.mig.v2")){
-        localStorage.setItem("noor.voicesrc.mig.v2", "1");
-        localStorage.setItem("noor.voicesrc.v1", "edge");
-        v = "edge";
+      if((v === "" || v === "device" || v === "edge") && !localStorage.getItem("noor.voicesrc.mig.v3")){
+        localStorage.setItem("noor.voicesrc.mig.v3", "1");
+        localStorage.setItem("noor.voicesrc.v1", "gemini");
+        v = "gemini";
       }
     }catch(e){}
     return v;
