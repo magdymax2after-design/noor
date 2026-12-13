@@ -106,9 +106,16 @@ main{padding:14px 14px 6px;max-width:480px;margin:0 auto}
 
   /* v100: head + hands layers, motion */
   .face{transform-origin:50% 88%}
-  .face .handlayer{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;
-    transition:opacity 150ms linear;pointer-events:none;z-index:3}
-  .face .handlayer.on{opacity:1}
+  /* stage: body -> head -> hands, three layers of one 1252x1252 art set (CSS-scaled only) */
+  .stage{position:absolute;inset:0}
+  .stage .lyr{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+  .face .stage .lyr.body, .face .stage .lyr.head{opacity:1}
+  .stage .body{z-index:0}
+  .stage .head{z-index:1;transform-origin:var(--head-o,50% 88%);
+    transition:transform 900ms cubic-bezier(.4,0,.3,1);will-change:transform}
+  .calm .stage .head{transition-duration:1600ms}
+  .stage .hands{z-index:3;opacity:0;transition:opacity 170ms linear;pointer-events:none;will-change:opacity}
+  .stage .hands.on{opacity:1}
   .face .headwrap{position:absolute;inset:0;transform-origin:50% 88%;
     transition:transform 900ms cubic-bezier(.4,0,.3,1);will-change:transform}
   .face.calm .headwrap{transition-duration:1400ms}
@@ -391,7 +398,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v100</div>
+  <div class="buildtag" id="buildTag">v46</div>
 </header>
 
 <main>
@@ -415,11 +422,17 @@ nav a.active svg{color:var(--red)}
 
     <div class="hero">
       <div class="face" id="face">
-        <img class="handlayer" id="handLayer" alt="" aria-hidden="true">
-        <img class="base" id="faceBase" src="" alt="نور، مدرّسة الإنجليزي">
-        <img class="base" id="faceBase2" src="" alt="" aria-hidden="true" style="opacity:0">
-        <img class="patch" id="faceMouth" alt="" aria-hidden="true" style="visibility:hidden">
-        <img class="patch" id="faceBlink" alt="" aria-hidden="true" style="visibility:hidden">
+        <div class="stage" id="stage">
+          <img class="lyr body" id="stageBody" alt="" aria-hidden="true" style="display:none">
+          <div class="lyr head" id="stageHead">
+            <img class="base" id="faceBase" src="" alt="نور، مدرّسة الإنجليزي">
+            <img class="base" id="faceBase2" src="" alt="" aria-hidden="true" style="opacity:0">
+            <img class="patch" id="faceMouth" alt="" aria-hidden="true" style="visibility:hidden">
+            <img class="patch" id="faceBlink" alt="" aria-hidden="true" style="visibility:hidden">
+          </div>
+          <img class="lyr hands" id="handA" alt="" aria-hidden="true">
+          <img class="lyr hands" id="handB" alt="" aria-hidden="true">
+        </div>
       </div>
       <div class="badge"><i></i> جاهزة تسمعك</div>
       <div class="fade"></div>
@@ -933,7 +946,10 @@ var FACES = window.NOOR_FACES || {};
     el.style.left = r.l; el.style.top = r.t; el.style.width = r.w; el.style.height = r.h;
   }
 
-  function faceSet(name){ return FACES[name] || FACES.neutral; }
+  function faceSet(name){
+    if(typeof STAGE !== "undefined" && STAGE.heads && STAGE.heads[name]) return STAGE.heads[name];
+    return FACES[name] || FACES.neutral;
+  }
   var faceBase2 = $("faceBase2"), baseFront = null;
 
   function swapBase(src){
@@ -959,6 +975,8 @@ var FACES = window.NOOR_FACES || {};
 
   function headWrap(){
     if(headEl) return headEl;
+    var stageHead = document.getElementById("stageHead");
+    if(stageHead){ headEl = stageHead; return headEl; }
     var face = document.getElementById("face");
     if(!face) return null;
     var w = document.createElement("div");
@@ -1017,15 +1035,75 @@ var FACES = window.NOOR_FACES || {};
   motionStep();
 
 
-  var HAND_POSES = {};   /* filled when the art arrives: {greet:"...", explain:"..."} */
-  function setHandPose(name){
-    var el = document.getElementById("handLayer");
-    if(!el) return;
-    var src = HAND_POSES[name];
-    if(!src){ el.classList.remove("on"); return; }
-    el.src = src;
-    el.classList.add("on");
+  /* ---------- stage art slots (empty until the full art set lands) ----------
+     Fill STAGE.body / STAGE.heads / STAGE.hands with URLs, then call NoorStage.apply().
+     Art is 1252x1252; never resize in code, the CSS layers scale it. */
+  var STAGE = {
+    body: "",
+    heads: {                     /* expression -> head layer (transparent) */
+      neutral: "", happy: "", thinking: "", correcting: "",
+      listening: "", welcome: "", explaining: ""
+    },
+    hands: {                     /* hand pose -> hand layer */
+      "hand-idle": "", "hand-welcome": "", "hand-explain": "", "hand-point": "",
+      "hand-happy": "", "hand-think": "", "hand-correct": ""
+    },
+    mouthFrames: ["closed", "mid", "open", "blink"]
+  };
+  var HAND_POSES = STAGE.hands;
+  var handFront = null;
+
+  function handEls(){
+    return [document.getElementById("handA"), document.getElementById("handB")];
   }
+  function setHandPose(name){
+    var els = handEls();
+    if(!els[0]) return;
+    var src = HAND_POSES[name];
+    if(!src){ els[0].classList.remove("on"); els[1].classList.remove("on"); return; }
+    var incoming = (els[0].classList.contains("on") && els[0].src.slice(-src.length) !== src) ? els[1] : els[0];
+    var outgoing = (incoming === els[0]) ? els[1] : els[0];
+    if(incoming.getAttribute("src") === src && incoming.classList.contains("on")) return;
+    incoming.setAttribute("src", src);
+    incoming.classList.add("on");
+    outgoing.classList.remove("on");
+    handFront = incoming;
+  }
+  function preloadStage(){
+    var urls = [];
+    if(STAGE.body) urls.push(STAGE.body);
+    Object.keys(STAGE.heads).forEach(function(k){ if(STAGE.heads[k]) urls.push(STAGE.heads[k]); });
+    Object.keys(STAGE.hands).forEach(function(k){ if(STAGE.hands[k]) urls.push(STAGE.hands[k]); });
+    var done = 0;
+    if(!urls.length) return Promise.resolve(0);
+    return new Promise(function(res){
+      urls.forEach(function(u){
+        var im = new Image();
+        im.onload = im.onerror = function(){ if(++done === urls.length) res(urls.length); };
+        im.src = u;
+      });
+    });
+  }
+  window.NoorStage = {
+    art: STAGE,
+    apply: function(){
+      var b = document.getElementById("stageBody");
+      if(b && STAGE.body){ b.src = STAGE.body; b.style.display = "block"; }
+      var head = document.getElementById("stageHead");
+      if(head && (STAGE.body || STAGE.heads.neutral)){
+        head.style.setProperty("--head-o", "50% 78%");
+        head.style.transformOrigin = "50% 78%";
+      }
+      return preloadStage();
+    },
+    setHand: setHandPose,
+    setHead: setHead,
+    names: {
+      expressions: ["neutral","happy","thinking","correcting","listening","welcome","explaining"],
+      mouth: ["closed","mid","open","blink"],
+      hands: Object.keys(STAGE.hands)
+    }
+  };
 
   function faceIdle(){
     faceMode = "idle"; clearFaceTimer();
@@ -1296,7 +1374,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v100";
+  var BUILD = "v46";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
@@ -2152,4 +2230,4 @@ var FACES = window.NOOR_FACES || {};
 })();
 </script>
 </body>
-</html>
+  </html>
