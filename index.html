@@ -85,13 +85,16 @@ main{padding:14px 14px 6px;max-width:480px;margin:0 auto}
 
 /* hero */
 .hero{position:relative;border-radius:24px;overflow:hidden;background:#E9E3DD;box-shadow:0 14px 30px rgba(142,36,25,.16)}
+.hero .face{height:min(42vh,340px);aspect-ratio:auto}
+.hero .plate{display:none !important}
+.hero .stage,.hero .headwrap{height:100%}
 .face{position:relative;width:100%;aspect-ratio:992/1080;animation:breathe 4s ease-in-out infinite;transform-origin:50% 60%}
 .face img.base{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;
     transition:opacity 90ms linear}
 .face img.patch{position:absolute;display:block;object-fit:fill}
 
   /* record button lives inside the portrait */
-  .hero .talk{position:absolute;left:0;right:0;bottom:58px;margin:0;z-index:5;gap:4px}
+  .hero .talk{position:absolute;left:0;right:0;bottom:16px;margin:0;z-index:5;gap:6px}
   .hero .talk .mic{width:76px;height:76px;box-shadow:0 10px 24px rgba(120,20,12,.45), inset 0 -3px 0 rgba(0,0,0,.15)}
   .hero .talk .mic svg{width:32px;height:32px}
   .hero .talk .mic{position:relative;overflow:hidden}
@@ -113,11 +116,12 @@ main{padding:14px 14px 6px;max-width:480px;margin:0 auto}
   .hero .recbar .lv{width:58px;height:5px;border-radius:3px;background:rgba(255,255,255,.25);overflow:hidden}
   .hero .recbar .lv i{display:block;height:100%;width:14%;border-radius:3px;background:#fff;
     animation:lvlwave 1.1s ease-in-out infinite}
-  .langbtn{margin-top:2px;margin-inline-start:6px;background:rgba(255,255,255,.22)}
-  .convostop{margin-top:2px;border:1px solid rgba(255,255,255,.45);background:rgba(0,0,0,.30);color:#fff;
-    border-radius:9px;padding:4px 10px;font:inherit;font-size:11px;font-weight:700;cursor:pointer;
-    backdrop-filter:blur(2px)}
-  .hero .talk-label{font-size:12.5px;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.55);margin-top:4px}
+  .langbtn{background:#FBEAE6;border-color:#F3D6CE}
+  .convobar{display:flex;gap:8px;justify-content:center;margin:8px 0 2px}
+  .convostop{border:1px solid var(--line);background:#fff;color:var(--red-d);
+    border-radius:10px;padding:6px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+  .hero .talk-label{font-size:12.5px;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.55);margin-top:12px;line-height:1.35;
+    background:rgba(0,0,0,.28);border-radius:999px;padding:2px 10px}
   .hero .talk-sub{display:none}
   .homeshat{margin:6px 0 0}
   #homeChat .chatlog{margin-top:4px}
@@ -248,6 +252,11 @@ main{padding:14px 14px 6px;max-width:480px;margin:0 auto}
   #homeChat .chatlog{max-height:min(32vh,300px);overflow-y:auto;-webkit-overflow-scrolling:touch;
     padding-bottom:4px;margin-bottom:6px;scroll-behavior:smooth}
   #homeChat .msg{max-width:92%}
+  #homeChat .msg.noor .en{font-size:15px;font-weight:800;line-height:1.35;margin:0 0 8px}
+  #homeChat .chips{gap:5px}
+  #homeChat .chip{font-size:13px;padding:4px 8px}
+  #homeChat .chip span{font-size:10.5px}
+  #homeChat .msg{padding-top:12px}
   .vnote{display:flex;align-items:center;gap:9px;margin-top:6px}
   .vnote .play{width:34px;height:34px;border-radius:50%;border:0;background:#fff;color:var(--red);font-size:15px;
     display:grid;place-items:center;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.12)}
@@ -427,7 +436,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v60</div>
+  <div class="buildtag" id="buildTag">v64</div>
 </header>
 
 <main>
@@ -483,9 +492,12 @@ nav a.active svg{color:var(--red)}
       </div>
       <div class="talk-label" id="homeState">دوس واتكلم مع نور</div>
       <div class="talk-sub" id="homeHint">دوسة تسجل فويس نوت، ونور ترد في الشات اللي فوق.</div>
+    </div>    </div>
+
+    <div class="convobar">
       <button class="convostop" id="convoStop" type="button" style="display:none">إيقاف المحادثة</button>
       <button class="convostop langbtn" id="langBtn" type="button" title="لغة التعرّف">إنجليزي</button>
-    </div>    </div>
+    </div>
 
     <div id="homeChat" class="homeshat">
       <div class="chatlog" id="chatLog"></div>
@@ -991,7 +1003,8 @@ var FACES = window.NOOR_FACES || {};
   }
 
   function faceSet(name){
-    if(typeof STAGE !== "undefined" && STAGE.heads && STAGE.heads[name]) return STAGE.heads[name];
+    /* old-art frames only. The stage art is applied by stageApply(), never here:
+       returning a head object here put a whole head inside the mouth patch. */
     return FACES[name] || FACES.neutral;
   }
   var faceBase2 = $("faceBase2"), baseFront = null;
@@ -1500,7 +1513,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v60";
+  var BUILD = "v64";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
@@ -2217,7 +2230,11 @@ var FACES = window.NOOR_FACES || {};
     }
     chatLog.slice(-20).forEach(function(m){ box.appendChild(chatBubble(m)); });
     fitChat();
-    if(box.scrollHeight > box.clientHeight) box.scrollTop = box.scrollHeight;
+    var last = box.lastElementChild;
+    if(last && box.scrollHeight > box.clientHeight){
+      var need = last.offsetHeight + 16;
+      box.scrollTop = (need > box.clientHeight) ? Math.max(0, last.offsetTop - 6) : box.scrollHeight;
+    }
   }
 
   function pickReply(text){
@@ -2393,7 +2410,7 @@ var FACES = window.NOOR_FACES || {};
     var top = log.getBoundingClientRect().top;
     var navH = nav.getBoundingClientRect().height || 64;
     var avail = window.innerHeight - top - navH - 18;
-    log.style.maxHeight = Math.max(110, Math.min(avail, 360)) + "px";
+    log.style.maxHeight = Math.max(140, Math.min(avail, 460)) + "px";
   }
   window.addEventListener("resize", fitChat);
 
