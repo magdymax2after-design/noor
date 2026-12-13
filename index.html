@@ -490,7 +490,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v87</div>
+  <div class="buildtag" id="buildTag">v88</div>
 </header>
 
 <main>
@@ -1238,6 +1238,7 @@ var FACES = window.NOOR_FACES || {};
     try{ voice = pickVoice(); }catch(e){}
     arVoice = pickArabicVoice();
     paintTtsInfo();
+    paintVoices();
     var card = document.getElementById("ttsInstall");
     if(card) card.style.display = arVoice ? "none" : card.style.display;
     if(!before && arVoice){ toast("صوت عربي بقى متاح: " + arVoice.name); }
@@ -1700,6 +1701,7 @@ var FACES = window.NOOR_FACES || {};
       voice = pickVoice();
       arVoice = pickArabicVoice();
       paintTtsInfo();
+      paintVoices();   /* the phone's voice list can arrive after the page painted */
     };
   }
 
@@ -1859,7 +1861,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v87";
+  var BUILD = "v88";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
