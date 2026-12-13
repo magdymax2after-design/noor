@@ -30,6 +30,7 @@
 
 
 
+
 <html lang="ar" dir="rtl">
 <head>
   <meta name="referrer" content="no-referrer">
@@ -533,7 +534,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v133</div>
+  <div class="buildtag" id="buildTag">v134</div>
 </header>
 
 <main>
@@ -2208,7 +2209,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v133";
+  var BUILD = "v134";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
@@ -4184,11 +4185,11 @@ var COURSE = [
 
       var chatMode = detectLang(clean);
       if(!clean){
-        var noKey = (chatMode === "ar") ? arabicNoKey(clean) : null;
-        speakReply(noKey || {en: "", ar: "المحادثة بالعقل المباشر محتاجة مفتاح جوجل. سجّله من «عن نور» وبعدها هرد عليك من العقل، مش من رد محفوظ.", ai: false, arFirst: true});
+        /* the mic heard nothing: say that, never talk about a key */
+        speakReply(bankReply);
         return;
       }
-      var waited = 0, answered = false;
+            var waited = 0, answered = false;
       var tick = setInterval(function(){ waited += 100; if(waited >= 9000 && !answered){ answered = true; clearInterval(tick); } }, 100);
       aiReply(clean, function(err, out){
         if(answered) return;
