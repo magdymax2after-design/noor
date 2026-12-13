@@ -497,7 +497,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v95</div>
+  <div class="buildtag" id="buildTag">v96</div>
 </header>
 
 <main>
@@ -1941,7 +1941,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v95";
+  var BUILD = "v96";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
@@ -2968,11 +2968,13 @@ var FACES = window.NOOR_FACES || {};
     return {ar: ar, en: en};
   }
   /* no key: still answer the Arabic questions that can be answered from the word list */
+  /* a small word list so Arabic questions about common words still get an answer without a key */
+  var WORD_AR2 = {"go": "بروح / أروح", "went": "رحت (ماضي go)", "gone": "(التصريف التالت من go)", "eat": "آكل", "ate": "أكلت (ماضي eat)", "see": "أشوف", "saw": "شفت (ماضي see)", "take": "آخد", "took": "خدت (ماضي take)", "make": "أعمل", "made": "عملت (ماضي make)", "come": "آجي", "came": "جيت (ماضي come)", "drink": "أشرب", "drank": "شربت (ماضي drink)", "buy": "أشتري", "bought": "اشتريت (ماضي buy)", "meet": "أتقابل", "met": "اتقابلت (ماضي meet)", "do": "أعمل", "did": "عملت (ماضي do)", "have": "عندي", "had": "كان عندي (ماضي have)", "is": "يكون (هو / هي)", "are": "تكون (إنت / هم)", "was": "كان", "were": "كانوا", "get": "أجيب", "got": "جبت (ماضي get)", "say": "أقول", "said": "قلت (ماضي say)", "tell": "أحكي", "told": "حكيت (ماضي tell)", "know": "أعرف", "knew": "عرفت (ماضي know)", "think": "أفتكر", "thought": "افتكرت (ماضي think)", "want": "عايز", "like": "أحب", "need": "محتاج", "work": "أشتغل", "worked": "اشتغلت", "play": "ألعب", "played": "لعبت", "study": "أذاكر", "studied": "ذاكرت", "live": "أسكن / أعيش", "lived": "سكنت", "speak": "أتكلم", "spoke": "اتكلمت", "learn": "أتعلم", "learned": "اتعلمت", "read": "أقرأ", "write": "أكتب", "wrote": "كتبت"};
   function arabicNoKey(text){
     var t = String(text || "").trim();
     var m = t.match(/(?:معنى|معناها|يعني|إيه معنى|ايه معنى|إيه يعني|ايه يعني)\s+([A-Za-z']+)/);
     if(m){
-      var w = m[1].toLowerCase(), ar = WORD_AR[w];
+      var w = m[1].toLowerCase(), ar = WORD_AR2[w] || WORD_AR[w];
       if(!ar){
         for(var base in PAST){ if(PAST[base] === w && WORD_AR[base]){ ar = WORD_AR[base]; break; } }
       }
