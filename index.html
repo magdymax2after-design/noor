@@ -132,8 +132,57 @@ main{padding:14px 14px 6px;max-width:480px;margin:0 auto}
   100%{transform:scale(1.18);opacity:0}
 }
 @media (prefers-reduced-motion:reduce){.mic::after{animation:none}}
+
+  /* ---------- word chips ---------- */
+  .chips{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 6px;justify-content:flex-start;direction:ltr;text-align:left}
+  .chip{display:inline-flex;flex-direction:column;align-items:center;gap:1px;border:1px solid var(--line);
+    background:#fff;border-radius:12px;padding:6px 9px;cursor:pointer;font:inherit;line-height:1.15;
+    box-shadow:0 1px 2px rgba(120,60,40,.04);transition:transform .1s ease,background .15s ease}
+  .chip:active{transform:scale(.96)}
+  .chip b{direction:ltr;font-size:15px;font-weight:700;color:#2f2320}
+  .chip i{font-style:normal;font-size:11px;color:#9a8378;font-weight:500}
+  .chip.ok b{color:#1f6b33}
+  .chip.miss b{color:#a51f16}
+  .chip.speaking{background:#fdeceb;border-color:#e6b3ad}
+  .chip.nonote i{opacity:0}
+
+
+  .stopbar{display:flex;justify-content:center;margin:10px 0 0}
+  .srnote{font-size:11.5px;color:#8a7a70;line-height:1.65;text-align:center;margin:10px 6px 0}
+  .srnote a{color:var(--red);text-decoration:underline}
+  .typebox{margin-top:12px}
+  .typebox textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:12px;padding:10px;
+    font:inherit;font-size:15px;resize:vertical;background:#fff;color:#2f2320;margin:8px 0 0}
+
 .talk-label{font-size:18px;font-weight:800}
 .talk-sub{font-size:12.5px;color:var(--muted);text-align:center;margin-top:-4px}
+
+  /* ---------- talk ---------- */
+  .tabs{display:flex;gap:6px;background:#f1e4dc;border-radius:16px;padding:5px;margin:4px 0 14px}
+  .tabs button{flex:1;border:0;background:transparent;font:inherit;font-size:14px;font-weight:700;padding:11px 6px;border-radius:12px;color:#8a6a5a;cursor:pointer}
+  .tabs button.on{background:#fff;color:var(--red);box-shadow:0 2px 10px rgba(120,60,40,.12)}
+  .micwrap{position:relative;display:flex;justify-content:center;margin:6px 0 2px}
+  .micbig{width:112px;height:112px;border-radius:50%;border:0;cursor:pointer;color:#fff;display:grid;place-items:center;
+    background:linear-gradient(180deg,#d6402f,#a51f16);box-shadow:0 12px 26px rgba(165,31,22,.32);position:relative;z-index:2;
+    transition:transform .15s ease}
+  .micbig:active{transform:scale(.96)}
+  .micbig svg{width:46px;height:46px}
+  .micbig.listening{background:linear-gradient(180deg,#e05340,#b32318)}
+  .micwrap.listening::before,.micwrap.listening::after{content:"";position:absolute;top:50%;left:50%;width:112px;height:112px;
+    margin:-56px 0 0 -56px;border-radius:50%;border:3px solid rgba(209,58,43,.45);animation:halo 1.4s ease-out infinite;z-index:1}
+  .micwrap.listening::after{animation-delay:.7s}
+  @keyframes halo{0%{transform:scale(1);opacity:.85}100%{transform:scale(1.6);opacity:0}}
+  .heard{direction:ltr;text-align:left;font-size:15px;line-height:1.5;color:#4a3a33;background:#faf5f1;border-radius:12px;padding:10px 12px;margin:6px 0 8px;min-height:20px}
+  .words{display:flex;flex-wrap:wrap;gap:6px;direction:ltr;justify-content:flex-start;margin:2px 0 6px}
+  .words span{font-size:14px;font-weight:700;padding:4px 9px;border-radius:9px;background:#e9f5ea;color:#1f6b33}
+  .words span.miss{background:#fdeaea;color:#a51f16}
+  .words span.extra{background:#fdf1e0;color:#9a6412}
+  .corr{border-inline-start:4px solid var(--red);background:#fff7f4;border-radius:12px;padding:9px 11px;margin-top:9px}
+  .corr .said{direction:ltr;text-align:left;color:#a51f16;font-weight:700;font-size:14px}
+  .corr .fix{direction:ltr;text-align:left;color:#1f6b33;font-weight:700;font-size:14px;margin-top:2px}
+  .corr .why{font-size:13px;color:#6b5a52;margin-top:5px;line-height:1.6}
+  .xpbadge{display:inline-block;background:var(--red-soft);color:var(--red);font-weight:800;font-size:13px;border-radius:10px;padding:4px 10px;margin-top:8px}
+
 
 /* generic cards */
 .card{
@@ -311,14 +360,14 @@ nav a.active svg{color:var(--red)}
     </div>
 
     <div class="talk">
-      <a class="mic" href="https://t.me/instinct_telegram_bot" target="_blank" rel="noopener" aria-label="اتكلم مع نور على تليجرام">
+      <a class="mic" href="#talk" aria-label="اتكلم مع نور جوه التطبيق">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
           <rect x="9" y="2.5" width="6" height="11" rx="3"/>
           <path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3.5M8.5 21.5h7"/>
         </svg>
       </a>
       <div class="talk-label">اتكلم مع نور</div>
-      <div class="talk-sub">الزرار بيفتح شات نور على تليجرام</div>
+      <div class="talk-sub">دوس، قول جملتك، ونور تسمعك وتصحح لك</div>
     </div>
 
     <a class="row-card" href="#lesson" id="lessonTeaser">
@@ -356,7 +405,7 @@ nav a.active svg{color:var(--red)}
       </div>
 
       <span class="chip" id="lessonLevel">A1</span>
-      <div class="sentence" id="lessonEn">—</div>
+      <div class="chips" id="lessonChips"></div>
       <div class="sentence-ar" id="lessonAr">—</div>
 
       <button class="btn ghost" id="speakBtn" type="button">
@@ -370,6 +419,78 @@ nav a.active svg{color:var(--red)}
     <div class="card" style="display:flex;gap:11px;align-items:center">
       <img data-face="1" alt="" style="width:44px;height:44px;border-radius:13px;object-fit:cover;flex:0 0 auto">
       <div class="note">لو الجملة صعبة، اسمعها تاني وقولها ورا النور بصوت عالي. التكرار هو اللي بيثبّت.</div>
+    </div>
+  </section>
+
+  <!-- ================= TALK ================= -->
+  <section class="screen" data-screen="talk" id="sc-talk">
+    <h1 class="h-title">اتكلم مع نور</h1>
+    <p class="lead">نور بتسمعك بمايك الموبايل وتصحح لك على طول، جوه التطبيق.</p>
+
+    <div class="tabs" id="talkTabs">
+      <button type="button" data-mode="say" class="on">قول الجملة</button>
+      <button type="button" data-mode="free">اتكلم براحتك</button>
+    </div>
+
+    <div class="card" id="noSrCard" style="display:none">
+      <div class="note" id="noSrMsg"></div>
+      <a class="btn" href="https://t.me/instinct_telegram_bot" target="_blank" rel="noopener">افتح شات نور على تليجرام</a>
+    </div>
+
+    <div id="sayPane">
+      <div class="card">
+        <div class="k" style="font-size:12px;color:var(--muted)">الجملة المطلوبة</div>
+        <div class="chips" id="sayChips"></div>
+        <div class="sentence-ar" id="sayTargetAr">—</div>
+        <button class="btn ghost" id="sayHear" type="button">اسمع نور بتقولها</button>
+      </div>
+
+      <div class="micwrap" id="sayWrap">
+        <button class="micbig" id="sayMic" type="button" aria-label="ابدأ الكلام"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15.5a3.5 3.5 0 003.5-3.5V6a3.5 3.5 0 10-7 0v6a3.5 3.5 0 003.5 3.5z"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18.5V22"/></svg></button>
+      </div>
+      <div class="talk-label" id="sayState">دوس على المايك وقول الجملة</div>
+      <div class="talk-sub" id="sayHint">أول مرة المتصفح هيطلب إذن المايك.</div>
+      <div class="stopbar" id="sayStopBar" style="display:none">
+        <button class="btn ghost" id="sayStop" type="button">إيقاف التسجيل</button>
+      </div>
+      <p class="srnote">التعرّف على الكلام بيستخدم خدمة الصوت في المتصفح، وممكن يبعت الصوت لخدمة التعرّف. <a href="https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition" target="_blank" rel="noopener">التفاصيل</a></p>
+      <div class="card typebox">
+        <div class="k" style="font-size:12px;color:var(--muted)">لو المايك مش شغال أو مش مسموح، اكتب هنا</div>
+        <textarea id="sayText" rows="2" dir="ltr" placeholder="Type the sentence here"></textarea>
+        <button class="btn ghost" id="sayType" type="button">صحّح اللي كتبته</button>
+      </div>
+
+
+      <div class="card" id="sayResult" style="display:none">
+        <div class="k" style="font-size:12px;color:var(--muted)">اللي سمعته</div>
+        <div class="heard" id="sayHeard" dir="ltr"></div>
+        <div class="words" id="sayWords"></div>
+        <div class="note" id="sayNote"></div>
+      </div>
+    </div>
+
+    <div id="freePane" style="display:none">
+      <div class="micwrap" id="freeWrap">
+        <button class="micbig" id="freeMic" type="button" aria-label="اتكلم براحتك"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15.5a3.5 3.5 0 003.5-3.5V6a3.5 3.5 0 10-7 0v6a3.5 3.5 0 003.5 3.5z"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18.5V22"/></svg></button>
+      </div>
+      <div class="talk-label" id="freeState">دوس واتكلم إنجليزي براحتك</div>
+      <div class="talk-sub" id="freeHint">هكتب اللي سمعته، وأصحح، وأحط الغلط في سجل الأخطاء.</div>
+      <div class="stopbar" id="freeStopBar" style="display:none">
+        <button class="btn ghost" id="freeStop" type="button">إيقاف التسجيل</button>
+      </div>
+      <p class="srnote">التعرّف على الكلام بيستخدم خدمة الصوت في المتصفح، وممكن يبعت الصوت لخدمة التعرّف. <a href="https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition" target="_blank" rel="noopener">التفاصيل</a></p>
+      <div class="card typebox">
+        <div class="k" style="font-size:12px;color:var(--muted)">لو المايك مش شغال أو مش مسموح، اكتب هنا</div>
+        <textarea id="freeText" rows="2" dir="ltr" placeholder="Type the sentence here"></textarea>
+        <button class="btn ghost" id="freeType" type="button">صحّح اللي كتبته</button>
+      </div>
+
+
+      <div class="card" id="freeResult" style="display:none">
+        <div class="k" style="font-size:12px;color:var(--muted)">اللي سمعته</div>
+        <div class="heard" id="freeHeard" dir="ltr"></div>
+        <div id="freeCorr"></div>
+      </div>
     </div>
   </section>
 
@@ -439,7 +560,7 @@ nav a.active svg{color:var(--red)}
     </div>
 
     <button class="danger" id="resetBtn" type="button">امسح بياناتي وابدأ من الأول</button>
-    <p class="hint">البيانات كلها على موبايلك (localStorage). مفيش سيرفر ولا حساب.</p>
+    <p class="hint">بياناتك (المستوى والستريك والأخطاء) محفوظة على موبايلك (localStorage)، ومفيش حساب ولا سيرفر بيحفظها. التعرف على الكلام بالمايك لوحده بيستخدم خدمة الصوت في المتصفح.</p>
   </section>
 
   <!-- ================= ABOUT ================= -->
@@ -454,11 +575,11 @@ nav a.active svg{color:var(--red)}
       <ul class="about-list">
         <li>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a3 3 0 013 3v6a3 3 0 01-6 0V6a3 3 0 013-3z"/><path d="M5.5 11.5a6.5 6.5 0 0013 0"/></svg>
-          <span>بتكلمها على تليجرام، بالصوت أو بالكتابة.</span>
+          <span>بتكلمها جوه التطبيق بالمايك، أو بتراسلها على تليجرام.</span>
         </li>
         <li>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
-          <span>بتصحّح نطقك وقواعدك، وبتشرحلك السبب بالمصري.</span>
+          <span>بتوريك اللي المتصفح سمعه، وبتصحّح القواعد، وبتشرح السبب بالمصري.</span>
         </li>
         <li>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V9m5 10V5m5 14v-7m5 7V8"/></svg>
@@ -480,6 +601,10 @@ nav a.active svg{color:var(--red)}
   <a href="#lesson" data-nav="lesson">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A1.5 1.5 0 015.5 4H11v16H5.5A1.5 1.5 0 014 18.5z"/><path d="M20 5.5A1.5 1.5 0 0018.5 4H13v16h5.5A1.5 1.5 0 0020 18.5z"/></svg>
     <span>الدرس</span>
+  </a>
+  <a href="#talk" data-nav="talk">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15.5a3.5 3.5 0 003.5-3.5V6a3.5 3.5 0 10-7 0v6a3.5 3.5 0 003.5 3.5z"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18.5V22"/></svg>
+    <span>اتكلم</span>
   </a>
   <a href="#mistakes" data-nav="mistakes">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5M12 16.5v.01"/><path d="M10.3 3.9L2.6 17.2A1.6 1.6 0 004 19.6h16a1.6 1.6 0 001.4-2.4L13.7 3.9a1.6 1.6 0 00-2.8 0z"/></svg>
@@ -512,6 +637,9 @@ var FACES = window.NOOR_FACES || {};
     {code:"C1", name:"متقدم", desc:"بتتكلم بطلاقة في أغلب المواضيع", min:900},
     {code:"C2", name:"إتقان", desc:"مستوى قريب من الناطقين", min:1300}
   ];
+
+  var WORD_AR = {"a":"واحد / أداة نكرة","about":"عن","an":"واحد / أداة نكرة","arrive":"توصل","as":"كـ","at":"في / الساعة","back":"تاني","been":"(مع have: بقالي)","book":"أحجز","bus":"أتوبيس","but":"بس","cafe":"القهوة","call":"أكلم","can":"ممكن / أقدر","coffee":"قهوة","could":"ممكن (بأدب)","cup":"كوباية","depends":"بيعتمد","didn't":"لـم (نفي الماضي)","do":"بتعمل","does":"بتاخد / بيعمل","don't":"مش (نفي)","engineer":"مهندس","english":"إنجليزي","every":"كل","for":"من (مدة) / لـ","forgot":"نسيت","forward":"متشوّق لـ","free":"فاضي / فراغ","from":"من","glass":"كوباية","good":"كويس","have":"عندي / أملك","he":"هو","help":"تساعد","home":"البيت","hour":"ساعة (مدة)","how":"إزاي / قد إيه","i":"أنا","i'd":"كنت عايز","i'll":"هكلم / هعمل","i'm":"أنا","i've":"أنا (بقالي)","in":"في","is":"يكون / هو","it":"ده / هو","it's":"الدنيا / هو","keep":"كمّل","keys":"مفاتيحي","know":"أعرف / قولي","late":"متأخر","learned":"اتعلمت","learning":"بتعلم","let":"خلّي","let's":"خلينا","like":"أحب / زي","long":"قد إيه / طويل","looking":"بيدوّر / متشوّق","made":"عملت","me":"لي / أنا","meet":"نتقابل","meeting":"الاجتماع","milk":"اللبن","mind":"تزعل / تمانع","mistake":"غلطة","more":"أكتر","morning":"الصبح","much":"قد إيه / كتير","my":"بتاعي","need":"محتاج","nine":"تسعة","not":"مش","of":"من","on":"على / في","opening":"أفتح","out":"برة / خلص","outside":"برة","phone":"موبايلي","please":"لو سمحت","price":"السعر","raining":"بتمطر","rather":"أفضّل","reply":"الرد","see":"أشوف","seven":"سبعة","sharp":"بالظبط","she":"هي","show":"يبان / يحضر","sister":"أختي","slowly":"ببطء / أبطأ","sorry":"آسف","speak":"تتكلم","starts":"تبدأ","stay":"أقعد","sure":"متأكد","table":"طرابيزة","take":"آخد / بياخد","that":"ده","the":"الـ","this":"ده","time":"وقت","to":"إلى / لـ","tomorrow":"بكرة","tonight":"النهاردة بالليل","trying":"التجربة","understand":"فاهم","up":"فوق","usually":"عادةً","waiting":"مستني","wake":"أصحى","water":"مياه","we're":"إحنا","what":"إيه","when":"لما","where":"فين","window":"الشباك","work":"الشغل / بتشتغل","working":"شغال","works":"بيشتغل","worth":"يستاهل","would":"كنت / ممكن","year":"سنة","you":"إنت","your":"بتاعك"};
+  var WORD_AR_CTX = {"I wake up at seven every morning.":{"up":"من النوم","at":"الساعة"},"Where do you work?":{"do":"(سؤال)","work":"بتشتغل"},"I need a cup of coffee.":{"a":"كوباية","of":"من"},"She is my sister.":{"is":"هي (فعل الكينونة)"},"How much is this?":{"much":"قد إيه","is":"يكون"},"Can you help me, please?":{"can":"ممكن","me":"لي"},"I don't understand.":{"don't":"مش"},"See you tomorrow.":{"see":"أشوف","you":"ـك"},"I'll call you back.":{"i'll":"هكلم","call":"أكلم","you":"ـك","back":"تاني"},"I'd like a glass of water, please.":{"i'd":"كنت عايز","like":"أحب","glass":"كوباية","of":"من","a":"واحد"},"My phone is not working.":{"phone":"الموبايل","is":"هو","not":"مش","working":"شغال"},"I have been waiting for an hour.":{"have":"بقالي","been":"مستمر","waiting":"مستني","for":"من","an":"ساعة"},"Let's meet at the cafe.":{"let's":"خلينا","meet":"نتقابل","at":"في","the":"الـ"},"I forgot my keys at home.":{"forgot":"نسيت","my":"بتاعتي","at":"في"},"He works as an engineer.":{"works":"بيشتغل","as":"كـ","an":"واحد"},"It's raining outside.":{"it's":"الدنيا","raining":"بتمطر"},"What do you do in your free time?":{"do":"بتعمل","in":"في","free":"الفراغ","time":"وقت"},"I usually take the bus to work.":{"take":"بروح بـ","to":"إلى","work":"الشغل"},"I'm not sure about that.":{"i'm":"أنا","about":"من","that":"ده"},"We're out of milk.":{"out":"خلص","of":"من","milk":"اللبن"},"He didn't show up.":{"didn't":"(نفي)","show":"يحضر","up":"(مع show = يحضر)"},"How long does it take?":{"how":"قد إيه","long":"مدة","does":"بياخد","it":"ده","take":"وقت"},"I would like to book a table.":{"would":"عايز","like":"أحب","to":"(حرف جر)","a":"واحد"},"Could you speak more slowly?":{"could":"ممكن","you":"تتكلم","more":"أكتر"},"I'm looking forward to it.":{"i'm":"أنا","looking":"متشوّق","forward":"لـ","to":"لـ","it":"ده"},"That depends on the price.":{"that":"ده","on":"على"},"I've been learning English for a year.":{"i've":"أنا بقالي","been":"مستمر","learning":"بتعلم","for":"من"},"Sorry for the late reply.":{"for":"على","late":"المتأخر"},"The meeting starts at nine sharp.":{"starts":"تبدأ","at":"الساعة","sharp":"بالظبط"},"I'd rather stay at home tonight.":{"i'd":"أفضّل","stay":"أقعد","at":"في"},"Let me know when you arrive.":{"let":"خلّي","me":"لي","know":"تعرفني","when":"لما"},"It's worth trying.":{"it's":"ده","worth":"يستاهل","trying":"التجربة"},"Take your time.":{"take":"خد","your":"بتاعك","time":"وقت"},"Would you mind opening the window?":{"would":"ممكن","mind":"تزعل لو","opening":"فتحت"},"Keep up the good work.":{"keep":"كمّل","up":"(مع keep = كمّل)","work":"الشغل"},"I made a mistake, but I learned from it.":{"made":"عملت","a":"واحد","but":"بس","learned":"اتعلمت","from":"من","it":"ده"}};
 
   var LESSONS = [
     {en:"I wake up at seven every morning.", ar:"بصحى الساعة سبعة كل يوم.", lvl:"A1"},
@@ -644,7 +772,8 @@ var FACES = window.NOOR_FACES || {};
 
   function renderLesson(){
     var l = todayLesson();
-    $("lessonEn").textContent = l.en;
+    renderSayTarget();
+    renderChips($("lessonChips"), l.en);
     $("lessonAr").textContent = l.ar;
     $("lessonLevel").textContent = l.lvl;
     var done = state.doneDay === dayKey();
@@ -862,8 +991,406 @@ var FACES = window.NOOR_FACES || {};
     toast("اتمسحت. نبدأ من الأول");
   });
 
+
+
+  /* ---------- word chips with Arabic under each word ---------- */
+  function chipWordList(sentence){
+    var m = String(sentence || "").match(/[A-Za-z']+/g) || [];
+    return m;
+  }
+  function chipTranslation(sentence, word){
+    var ctx = WORD_AR_CTX[sentence];
+    var lw = word.toLowerCase();
+    if(ctx && Object.prototype.hasOwnProperty.call(ctx, lw)) return ctx[lw];
+    if(Object.prototype.hasOwnProperty.call(WORD_AR, lw)) return WORD_AR[lw];
+    return "";
+  }
+  function renderChips(el, sentence){
+    if(!el) return;
+    el.innerHTML = "";
+    chipWordList(sentence).forEach(function(w){
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "chip";
+      b.setAttribute("data-w", w.toLowerCase());
+      var top = document.createElement("b");
+      top.textContent = w;
+      b.appendChild(top);
+      var tr = chipTranslation(sentence, w);
+      var sub = document.createElement("i");
+      if(tr){ sub.textContent = tr; } else { b.className = "chip nonote"; }
+      b.appendChild(sub);
+      el.appendChild(b);
+    });
+  }
+  function chipSpeak(word, chipEl){
+    if(!("speechSynthesis" in window)){ toast("المتصفح ده مش بيدعم الصوت"); return; }
+    setExpression("neutral");
+    say(word);
+    if(chipEl){
+      chipEl.classList.add("speaking");
+      setTimeout(function(){ chipEl.classList.remove("speaking"); }, 700);
+    }
+  }
+  document.addEventListener("click", function(ev){
+    var chip = ev.target && ev.target.closest ? ev.target.closest(".chip") : null;
+    if(!chip) return;
+    var w = chip.getAttribute("data-w");
+    if(w) chipSpeak(w, chip);
+  });
+
+  function paintSayChips(res){
+    var el = $("sayChips");
+    if(!el) return;
+    var chips = el.querySelectorAll(".chip");
+    for(var i = 0; i < chips.length && i < res.items.length; i++){
+      chips[i].classList.remove("ok");
+      chips[i].classList.remove("miss");
+      if(res.items[i].state === "ok") chips[i].classList.add("ok");
+      else chips[i].classList.add("miss");
+    }
+  }
+  function clearSayChips(){
+    var el = $("sayChips");
+    if(!el) return;
+    Array.prototype.forEach.call(el.querySelectorAll(".chip"), function(c){
+      c.classList.remove("ok"); c.classList.remove("miss");
+    });
+  }
+
+  /* ---------- talk: listen, compare, correct ---------- */
+  var SRClass = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  var listening = false, rec = null;
+  var FAKE_HEARD = [];   // test hook only: push transcripts here to simulate the mic
+  var XPKEY = "noor.talk.v1";
+
+  function xpLog(){
+    try{ return JSON.parse(localStorage.getItem(XPKEY) || "{}") || {}; }catch(e){ return {}; }
+  }
+  function xpLogSet(o){ try{ localStorage.setItem(XPKEY, JSON.stringify(o)); }catch(e){} }
+
+  function normTxt(s){
+    return String(s || "").toLowerCase()
+      .replace(/[\u2018\u2019']/g, "")
+      .replace(/[^a-z0-9\s]/g, " ")
+      .replace(/\s+/g, " ").trim();
+  }
+  function wordsOf(s){ var n = normTxt(s); return n ? n.split(" ") : []; }
+  function lcsPairs(a, b){
+    var m = a.length, n = b.length, i, j;
+    var dp = [];
+    for(i = 0; i <= m; i++){ dp[i] = new Array(n + 1); for(j = 0; j <= n; j++) dp[i][j] = 0; }
+    for(i = m - 1; i >= 0; i--){
+      for(j = n - 1; j >= 0; j--){
+        dp[i][j] = (a[i] === b[j]) ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+      }
+    }
+    var pa = [], pb = []; i = 0; j = 0;
+    while(i < m && j < n){
+      if(a[i] === b[j]){ pa.push(i); pb.push(j); i++; j++; }
+      else if(dp[i + 1][j] >= dp[i][j + 1]) i++;
+      else j++;
+    }
+    return {a: pa, b: pb};
+  }
+  function lev(a, b){
+    var m = a.length, n = b.length, d = [], i, j;
+    for(i = 0; i <= m; i++){ d[i] = [i]; }
+    for(j = 0; j <= n; j++){ d[0][j] = j; }
+    for(i = 1; i <= m; i++){
+      for(j = 1; j <= n; j++){
+        d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      }
+    }
+    return d[m][n];
+  }
+
+  function compareSentence(target, heard){
+    var tw = wordsOf(target), hw = wordsOf(heard);
+    var p = lcsPairs(tw, hw), okSet = {}, used = {}, i, j;
+    p.a.forEach(function(x){ okSet[x] = 1; });
+    p.b.forEach(function(x){ used[x] = 1; });
+    var items = [], missing = [], extra = [];
+    for(i = 0; i < tw.length; i++){ items.push({w: tw[i], state: okSet[i] ? "ok" : "miss"}); if(!okSet[i]) missing.push(tw[i]); }
+    for(j = 0; j < hw.length; j++){ if(!used[j]) extra.push({w: hw[j], used: false}); }
+    var notes = [];
+    missing.forEach(function(w){
+      var best = null, bd = 99;
+      extra.forEach(function(e){
+        if(e.used) return;
+        var d = lev(w, e.w);
+        if(d < bd){ bd = d; best = e; }
+      });
+      if(best && bd > 0 && bd <= 2){ best.used = true; notes.push({want: w, said: best.w}); }
+    });
+    return {items: items, extra: extra, notes: notes, ok: (missing.length === 0 && extra.length === 0)};
+  }
+
+  /* simple rule-based corrections for free talk */
+  var PAST = {go: "went", eat: "ate", see: "saw", take: "took", make: "made", come: "came", drink: "drank", buy: "bought", meet: "met", start: "started", do: "did", have: "had"};
+  var RULES = [
+    {re: /\b(he|she|it)\s+go\b/gi, fix: function(m){ return m[0].replace(/go$/i, "goes"); }, why: "مع he/she/it بنزوّد s على الفعل: he goes."},
+    {re: /\b(he|she|it)\s+start\b/gi, fix: function(m){ return m[0].replace(/start$/i, "starts"); }, why: "مع he/she/it بنزوّد s: she starts."},
+    {re: /\b(he|she|it)\s+have\b/gi, fix: function(m){ return m[0].replace(/have$/i, "has"); }, why: "مع he/she/it بنقول has مش have."},
+    {re: /\b(he|she|it)\s+don't\b/gi, fix: function(m){ return m[0].replace(/don't$/i, "doesn't"); }, why: "النفي مع he/she/it بـ doesn't."},
+    {re: /\b(he|she|it)\s+do\b/gi, fix: function(m){ return m[0].replace(/\bdo$/i, "does"); }, why: "السؤال مع he/she/it بـ does."},
+    {re: /\b(i|we|they|you)\s+goes\b/gi, fix: function(m){ return m[0].replace(/goes$/i, "go"); }, why: "مع I/we/they الفعل بدون s."},
+    {re: /\bpeople\s+is\b/gi, fix: function(m){ return m[0].replace(/is$/i, "are"); }, why: "people جمع، فبنقول are."},
+    {re: /\ba\s+([aeiou][a-z]+)/gi, fix: function(m){ return "an " + m[1]; }, why: "قبل حرف متحرك (a/e/i/o/u) بنقول an."},
+    {re: /\ban\s+([b-df-hj-np-tv-z][a-z]*)/gi, fix: function(m){ return "a " + m[1]; }, why: "قبل حرف ساكن بنقول a مش an."},
+    {re: /\bmore\s+better\b/gi, fix: function(){ return "better"; }, why: "better أصلًا أفعل تفضيل، مش محتاجة more."},
+    {re: /\bi\s+am\s+agree\b/gi, fix: function(){ return "I agree"; }, why: "بنقول I agree من غير am."},
+    {re: /\bdiscuss\s+about\b/gi, fix: function(){ return "discuss"; }, why: "discuss مش بتاخد about."},
+    {re: /\bexplain\s+me\b/gi, fix: function(){ return "explain to me"; }, why: "الصح explain to me."},
+    {re: /\bin\s+(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/gi, fix: function(m){ return "on " + m[1]; }, why: "مع أيام الأسبوع بنقول on Monday."},
+    {re: /\b(yesterday|last night|last week|last month|ago)\b[^.?!]{0,40}?\b(go|eat|see|take|make|come|drink|buy|meet)\b/gi,
+     fix: function(m){
+       var past = PAST[(m[2] || "").toLowerCase()] || m[2];
+       return m[0].replace(new RegExp("\\b" + m[2] + "\\b", "i"), past);
+     },
+     why: "مع الماضي (yesterday / last week) الفعل بيتحول لماضي: went / ate / saw."}
+  ];
+
+  function correctFree(text){
+    var out = [], seen = {};
+    RULES.forEach(function(rule){
+      var m;
+      rule.re.lastIndex = 0;
+      while((m = rule.re.exec(text)) !== null){
+        var said = m[0], right = rule.fix(m);
+        var k = said.toLowerCase() + ">" + right.toLowerCase();
+        if(!seen[k]){ seen[k] = 1; out.push({said: said, right: right, why: rule.why}); }
+        if(m.index === rule.re.lastIndex) rule.re.lastIndex++;
+      }
+    });
+    return out;
+  }
+
+  /* ---------- talk ui ---------- */
+  function talkStatus(which, txt){
+    var el = which === "say" ? $("sayState") : $("freeState");
+    if(el) el.textContent = txt;
+  }
+  function talkBusy(which, on){
+    var wrap = which === "say" ? $("sayWrap") : $("freeWrap");
+    var btn = which === "say" ? $("sayMic") : $("freeMic");
+    var bar = which === "say" ? $("sayStopBar") : $("freeStopBar");
+    if(btn) btn.classList.toggle("listening", !!on);
+    if(wrap) wrap.classList.toggle("listening", !!on);
+    if(bar) bar.style.display = on ? "flex" : "none";
+  }
+  function srErrText(code){
+    if(code === "not-allowed" || code === "service-not-allowed") return "المتصفح مش مسموح له بالمايك. افتح إعدادات الموقع في المتصفح واسمح بالمايك، وبعدين جرّب تاني.";
+    if(code === "no-speech") return "مسمعتش حاجة. قرّب من المايك وجرّب تاني.";
+    if(code === "audio-capture") return "مفيش مايك متاح على الجهاز ده.";
+    if(code === "network") return "النت فصل. التعرف على الكلام محتاج إنترنت.";
+    if(code === "aborted") return "اتلغى التسجيل.";
+    return "حصلت مشكلة في التسجيل (" + code + "). جرّب تاني.";
+  }
+  function showNoSr(){
+    var card = $("noSrCard");
+    if(card) card.style.display = "block";
+    var msg = $("noSrMsg");
+    if(msg) msg.textContent = "المتصفح ده مش بيدعم التعرف على الكلام. على آيفون استخدم كروم أو سفاري الحديث، أو افتح شات نور على تليجرام من الزرار اللي تحت.";
+    var a = $("sayMic"), b = $("freeMic");
+    if(a) a.disabled = true;
+    if(b) b.disabled = true;
+    talkStatus("say", "التعرف على الكلام مش متاح هنا");
+    talkStatus("free", "التعرف على الكلام مش متاح هنا");
+  }
+
+  function renderSayTarget(){
+    var l = todayLesson();
+    renderChips($("sayChips"), l.en);
+    if($("sayTargetAr")) $("sayTargetAr").textContent = l.ar;
+  }
+
+  function startListen(which){
+    if(!SRClass){ showNoSr(); return; }
+    if(listening){ try{ if(rec) rec.stop(); }catch(e){} return; }
+    clearSayChips();
+    if(FAKE_HEARD.length){
+      var txt = FAKE_HEARD.shift();
+      listening = true; talkBusy(which, true); talkStatus(which, "بتسمع…"); setExpression("asking");
+      setTimeout(function(){ listening = false; talkBusy(which, false); talkStatus(which, "بتفكر…"); setTimeout(function(){ handleHeard(which, txt); }, 350); }, 1100);
+      return;
+    }
+    try{ rec = new SRClass(); }catch(e){ showNoSr(); return; }
+    rec.lang = "en-US";
+    rec.interimResults = true;
+    rec.continuous = false;
+    rec.maxAlternatives = 1;
+    var finalTxt = "";
+    rec.onstart = function(){ listening = true; talkBusy(which, true); talkStatus(which, "بتسمع… اتكلم عادي"); setExpression("asking"); };
+    rec.onresult = function(e){
+      var interim = "";
+      for(var i = e.resultIndex; i < e.results.length; i++){
+        var r = e.results[i];
+        if(r.isFinal) finalTxt += r[0].transcript + " ";
+        else interim += r[0].transcript;
+      }
+      if(which === "say" && (finalTxt || interim)){
+        $("sayResult").style.display = "block";
+        $("sayHeard").textContent = (finalTxt + interim).trim();
+      }
+    };
+    rec.onerror = function(e){
+      listening = false; talkBusy(which, false);
+      talkStatus(which, srErrText(e.error));
+      setExpression("correcting");
+    };
+    rec.onend = function(){
+      listening = false; talkBusy(which, false);
+      var txt = finalTxt.trim();
+      if(txt){ talkStatus(which, "بتفكر…"); setTimeout(function(){ handleHeard(which, txt); }, 300); }
+      else { talkStatus(which, "مسمعتش حاجة. دوس وجرّب تاني."); }
+    };
+    try{ rec.start(); }catch(e){ listening = false; talkBusy(which, false); talkStatus(which, srErrText("start")); }
+  }
+
+  function handleHeard(which, txt){
+    if(which === "say") handleSayHeard(txt);
+    else handleFreeHeard(txt);
+  }
+
+  function handleSayHeard(txt){
+    var target = todayLesson().en;
+    var res = compareSentence(target, txt);
+    $("sayResult").style.display = "block";
+    $("sayHeard").textContent = txt;
+
+    var box = $("sayWords");
+    box.innerHTML = "";
+    res.items.forEach(function(it){
+      var s = document.createElement("span");
+      s.textContent = it.w;
+      if(it.state !== "ok") s.className = "miss";
+      box.appendChild(s);
+    });
+    res.extra.forEach(function(e){
+      var s = document.createElement("span");
+      s.textContent = e.w;
+      s.className = "extra";
+      box.appendChild(s);
+    });
+
+    paintSayChips(res);
+
+    var note = $("sayNote");
+    var parts = [];
+    if(res.ok){
+      note.innerHTML = "تمام، الجملة اتقالت زي ما هي. <span class=\"xpbadge\">+10 XP</span>";
+      setExpression("smile");
+      var log = xpLog(), dk = dayKey();
+      if(log.saidDay !== dk || log.saidEn !== target){
+        log.saidDay = dk; log.saidEn = target;
+        xpLogSet(log);
+        state.xp += 10; touchDay(); save(); renderAll();
+      }
+    }else{
+      setExpression("correcting");
+      var anyMiss = false;
+      res.items.forEach(function(it){ if(it.state !== "ok") anyMiss = true; });
+      parts.push(anyMiss ? "المتصفح ما سمعش الكلمات الحمرا صح. الكلمات البرتقالي زيادة." : "كل كلمات الجملة اتسمعت.");
+      res.notes.forEach(function(n){
+        var hint = "";
+        if(/^th/.test(n.want) && /^[szf]/.test(n.said)) hint = " (لو كنت قلت كلمة فيها th، الـ th بيتنطق واللسان بين الأسنان)";
+        parts.push("المتصفح سمع «" + n.said + "» بدل «" + n.want + "»" + hint + ".");
+      });
+      var extras = res.extra.map(function(e){ return e.w; });
+      if(extras.length) parts.push("كلمات زيادة: " + extras.join("، ") + ".");
+      var sibilant = extras.filter(function(w){ return /^[szf]/.test(w); });
+      if(sibilant.length) parts.push("لو في كلمتك صوت th، المتصفح ساعات بيسمعه s أو z (زي ما سمع «" + sibilant[0] + "»).");
+      parts.push("ده اللي المتصفح سمعه، مش حكم على نطقك. جرّب تاني أو اسمع نور وهي بتقولها.");
+      note.textContent = parts.join(" ");
+    }
+    talkStatus("say", "نور بتتكلم…");
+    setTimeout(function(){
+      say(target);
+      setTimeout(function(){ talkStatus("say", "دوس تاني وجرّب الجملة"); }, 2600);
+    }, 500);
+  }
+
+  function handleFreeHeard(txt){
+    $("freeResult").style.display = "block";
+    $("freeHeard").textContent = txt;
+    var corr = correctFree(txt);
+    var wrap = $("freeCorr");
+    wrap.innerHTML = "";
+    if(!corr.length){
+      var ok = document.createElement("div");
+      ok.className = "note";
+      ok.textContent = "مفيش أخطاء واضحة في الجملة دي بالقواعد البسيطة اللي بفحص بيها. كمّل اتكلم أكتر.";
+      wrap.appendChild(ok);
+      setExpression("smile");
+    }else{
+      setExpression("correcting");
+      corr.forEach(function(c){
+        var el = document.createElement("div");
+        el.className = "corr";
+        var a = document.createElement("div"); a.className = "said"; a.textContent = c.said;
+        var b = document.createElement("div"); b.className = "fix"; b.textContent = c.right;
+        var w = document.createElement("div"); w.className = "why"; w.textContent = c.why;
+        el.appendChild(a); el.appendChild(b); el.appendChild(w);
+        wrap.appendChild(el);
+        var dup = state.mistakes.some(function(m){ return (m.wrong || "").toLowerCase() === c.said.toLowerCase() && (m.right || "").toLowerCase() === c.right.toLowerCase(); });
+        if(!dup){
+          state.mistakes.push({id: "m" + Date.now() + Math.random().toString(16).slice(2, 6), wrong: c.said, right: c.right, note: c.why});
+        }
+      });
+      save(); renderMistakes(); renderChrome();
+      var log = xpLog(), dk = dayKey();
+      if(log.freeDay !== dk){ log.freeDay = dk; xpLogSet(log); state.xp += 5; touchDay(); save(); renderChrome(); }
+      var b2 = document.createElement("div");
+      b2.className = "note";
+      b2.textContent = "الغلطات دي اتسجلت في سجل الأخطاء، وهتلاقيها في شاشة الأخطاء.";
+      wrap.appendChild(b2);
+    }
+    talkStatus("free", "دوس واتكلم تاني");
+  }
+
+  function setTalkMode(mode){
+    var sayOn = mode === "say";
+    $("sayPane").style.display = sayOn ? "block" : "none";
+    $("freePane").style.display = sayOn ? "none" : "block";
+    Array.prototype.forEach.call(document.querySelectorAll("#talkTabs button"), function(b){
+      b.classList.toggle("on", b.getAttribute("data-mode") === mode);
+    });
+    setExpression(sayOn ? "asking" : "smile");
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll("#talkTabs button"), function(b){
+    b.addEventListener("click", function(){ setTalkMode(b.getAttribute("data-mode")); });
+  });
+  if($("sayMic")) $("sayMic").addEventListener("click", function(){ startListen("say"); });
+  if($("sayStop")) $("sayStop").addEventListener("click", function(){ if(rec){ try{ rec.stop(); }catch(e){} } });
+  if($("freeStop")) $("freeStop").addEventListener("click", function(){ if(rec){ try{ rec.stop(); }catch(e){} } });
+  if($("sayType")) $("sayType").addEventListener("click", function(){
+    var v = ($("sayText").value || "").trim();
+    if(!v){ toast("اكتب الجملة الأول"); return; }
+    clearSayChips(); talkStatus("say", "بصحح اللي كتبته…"); handleSayHeard(v);
+  });
+  if($("freeType")) $("freeType").addEventListener("click", function(){
+    var v = ($("freeText").value || "").trim();
+    if(!v){ toast("اكتب جملة إنجليزي الأول"); return; }
+    talkStatus("free", "بصحح اللي كتبته…"); handleFreeHeard(v);
+  });
+  if($("freeMic")) $("freeMic").addEventListener("click", function(){ startListen("free"); });
+  if($("sayHear")) $("sayHear").addEventListener("click", function(){
+    if(!("speechSynthesis" in window)){ toast("المتصفح ده مش بيدعم الصوت"); return; }
+    setExpression("neutral");
+    say(todayLesson().en);
+  });
+  if(!SRClass){ showNoSr(); }
+
+  /* test hook: only with ?fake=1, lets a test push transcripts instead of the mic */
+  if(location.search.indexOf("fake=1") !== -1){
+    window.__noorFake = function(txt){ FAKE_HEARD.push(String(txt)); };
+  }
+
+
   /* ---------- routing ---------- */
-  var SCREENS = ["home","lesson","mistakes","progress","about"];
+  var SCREENS = ["home","lesson","talk","mistakes","progress","about"];
   function route(){
     var h = (location.hash || "#home").replace("#","");
     if(SCREENS.indexOf(h) === -1) h = "home";
@@ -890,7 +1417,7 @@ var FACES = window.NOOR_FACES || {};
     });
   })();
 
-  var SCREEN_EXPR = {home:"neutral", lesson:"asking", mistakes:"correcting", progress:"encouraging", about:"smile"};
+  var SCREEN_EXPR = {home:"neutral", lesson:"asking", talk:"asking", mistakes:"correcting", progress:"encouraging", about:"smile"};
   setExpression("neutral");
   var _th=document.querySelectorAll("img[data-face]");
   for(var _i=0;_i<_th.length;_i++){ _th[_i].src = FACES.neutral.closed; }
@@ -910,4 +1437,4 @@ var FACES = window.NOOR_FACES || {};
 })();
 </script>
 </body>
-          </html>
+</html>
