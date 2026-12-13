@@ -8,6 +8,7 @@
 
 
 
+
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -509,7 +510,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v109</div>
+  <div class="buildtag" id="buildTag">v110</div>
 </header>
 
 <main>
@@ -1146,6 +1147,7 @@ var FACES = window.NOOR_FACES || {};
     if(!el) return;
     var who;
     if(VOICE_PATH === "gemini"){ who = "صوت العقل · نور (" + (AI.voice || "Leda") + ")"; }
+    else if(VOICE_PATH === "edge"){ who = "صوت نور · " + (EDGE_LABEL || "مايكروسوفت"); }
     else if(VOICE_PATH === "net"){ who = TTS_LAST ? ("صوت من النت — صوت العقل مش راضي (" + TTS_LAST + ")") : "صوت من النت (MP3)"; }
     else if(VOICE_PATH === "device"){ who = TTS_LAST ? ("صوت الجهاز — صوت العقل مش راضي (" + TTS_LAST + ")") : "صوت الجهاز"; }
     else if(VOICE_PATH === "none"){ who = "الصوت مش شغال — دوس «اسمع» تحت الرد"; }
@@ -2063,7 +2065,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v109";
+  var BUILD = "v110";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
@@ -3011,6 +3013,77 @@ var FACES = window.NOOR_FACES || {};
       })
       .catch(function(e){ cb("net"); });
   }
+  /* Microsoft Edge neural voices over WebSocket: free, unlimited, natural Arabic (Salma).
+     Falls back silently to the next path if Microsoft refuses the connection. */
+  var EDGE_DEAD = false, EDGE_LABEL = "";
+  var EDGE_TOKEN = "6A5AA1D4EAFF4E9FB37E23D68491D6F4";
+  function edgeVoiceFor(text){
+    return /[\u0600-\u06FF]/.test(String(text || "")) ? "ar-EG-SalmaNeural" : "en-US-AriaNeural";
+  }
+  function edgeTts(text, cb){
+    if(EDGE_DEAD){ cb("edge off"); return; }
+    if(!window.WebSocket || !window.crypto || !crypto.subtle){ EDGE_DEAD = true; cb("edge unsupported"); return; }
+    var voice = edgeVoiceFor(text);
+    var lang = /^ar/.test(voice) ? "ar-EG" : "en-US";
+    var secs = Math.floor(Date.now() / 1000) + 11644473600;
+    var tk = Math.floor(Math.floor(secs * 1e7) / 3e9) * 3e9;
+    var cid = "";
+    try{ cid = crypto.randomUUID().replace(/-/g, ""); }catch(e){ cid = String(Date.now()) + String(Math.floor(Math.random() * 1e6)); }
+    crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(tk) + EDGE_TOKEN)).then(function(buf){
+      var gec = Array.prototype.map.call(new Uint8Array(buf), function(b){ return ("0" + b.toString(16)).slice(-2); }).join("").toUpperCase();
+      var url = "wss://api.msedgeservices.com/tts/cognitiveservices/websocket/v1?TrustedClientToken=" + EDGE_TOKEN
+              + "&Sec-MS-GEC=" + gec + "&Sec-MS-GEC-Version=1-130.0.2849.68&ConnectionId=" + cid;
+      var ws = null, parts = [], finished = false, timer = null;
+      function fin(err){
+        if(finished) return; finished = true;
+        if(timer) clearTimeout(timer);
+        try{ if(ws) ws.close(); }catch(e){}
+        if(err){ EDGE_DEAD = true; diagLog("edge: " + err); cb(err); return; }
+        var blob = new Blob(parts, {type: "audio/mpeg"});
+        if(!blob.size){ EDGE_DEAD = true; diagLog("edge: empty"); cb("edge empty"); return; }
+        EDGE_LABEL = /^ar/.test(voice) ? "سلمى (مصري)" : "Aria (إنجليزي)";
+        diagLog("edge ok " + voice + " bytes=" + blob.size);
+        cb(null, URL.createObjectURL(blob));
+      }
+      try{ ws = new WebSocket(url); }catch(e){ EDGE_DEAD = true; cb("edge ws"); return; }
+      ws.binaryType = "arraybuffer";
+      ws.onopen = function(){
+        var ts = new Date().toISOString();
+        try{
+          ws.send("X-Timestamp:" + ts + "\r\nContent-Type:application/json; charset=utf-8\r\nPath:speech.config\r\n\r\n"
+            + JSON.stringify({context:{synthesis:{audio:{metadataoptions:{sentenceBoundaryEnabled:"false",wordBoundaryEnabled:"false"},outputFormat:"audio-24khz-48kbitrate-mono-mp3"}}}}));
+          var safe = String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+          var ssml = "<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='" + lang + "'><voice name='" + voice + "'>" + safe + "</voice></speak>";
+          ws.send("X-RequestId:" + cid + "\r\nContent-Type:application/ssml+xml\r\nX-Timestamp:" + ts + "\r\nPath:ssml\r\n\r\n" + ssml);
+        }catch(e){ fin("edge send"); }
+      };
+      ws.onmessage = function(ev){
+        if(typeof ev.data === "string"){
+          if(ev.data.indexOf("Path:turn.end") > -1) fin(null);
+          return;
+        }
+        try{
+          var b = new Uint8Array(ev.data);
+          var hl = (b[0] << 8) | b[1];
+          var audio = b.subarray(2 + hl);
+          if(audio.length) parts.push(audio);
+        }catch(e){}
+      };
+      ws.onerror = function(){ fin("edge ws error"); };
+      ws.onclose = function(e){ if(!finished) fin("edge closed " + (e && e.code)); };
+      timer = setTimeout(function(){ fin("edge timeout"); }, 7000);
+    }).catch(function(){ EDGE_DEAD = true; cb("edge crypto"); });
+  }
+  function ttsChain(text, cb){
+    edgeTts(text, function(err, url){
+      if(!err && url){ cb(null, url, "edge"); return; }
+      if(AI.key && !TTS_QUOTA){
+        ttsSay(text, AI.voice || "Leda", function(e2, u2){ cb(e2, u2, "gemini"); });
+        return;
+      }
+      cb(err || "no tts", null, "none");
+    });
+  }
   function ttsSay(text, voice, cb){
     var key = hashStr(text + "|" + voice);
     cacheGet(key, function(blob){
@@ -3723,9 +3796,9 @@ var COURSE = [
           faceSpeaking();
           function doneAll(){ afterNoorSpoke(!!clean); }
           var full = (repV.en || "") + (repV.ar ? " " + repV.ar : "");
-          if(AI.key && full){
+          if(full){
             /* the voice he picked speaks the whole reply, English then Arabic */
-            ttsSay(full, AI.voice || "Leda", function(err, url){
+            ttsChain(full, function(err, url, src){
               if(err || !url){
                 TTS_LAST = String(err || "no url");
                 diagLog("tts reply fallback: " + err + " :: " + (AI_LAST_ERR || ""));
@@ -3822,8 +3895,8 @@ var COURSE = [
         var en = r.en || "", ar = r.ar || "";
         var full = en + (ar ? " " + ar : "");
         function spoken(){ setTimeout(function(){ talkStatus("chat", "دوس واتكلم تاني"); setExpression("neutral"); }, 2800); }
-        if(AI.key && full){
-          ttsSay(full, AI.voice || "Leda", function(err, url){
+        if(full){
+          ttsChain(full, function(err, url, src){
             if(err || !url){
               TTS_LAST = String(err || "no url");
               diagLog("tts reply fallback: " + err + " :: " + (AI_LAST_ERR || ""));
