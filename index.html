@@ -436,7 +436,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v64</div>
+  <div class="buildtag" id="buildTag">v65</div>
 </header>
 
 <main>
@@ -1513,7 +1513,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v64";
+  var BUILD = "v65";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
@@ -2286,7 +2286,7 @@ var FACES = window.NOOR_FACES || {};
     var b = document.getElementById("convoStop");
     if(b) b.style.display = convo.on ? "inline-block" : "none";
     var l = document.getElementById("langBtn");
-    if(l) l.textContent = (recLang === "ar-EG" ? "عربي" : "إنجليزي");
+    if(l) l.textContent = (recLang === "ar-EG" ? "وضع عربي" : "وضع إنجليزي");
   }
 
   /* the recognizer owns the mic: no stream, no recorder next to it */
@@ -2365,7 +2365,7 @@ var FACES = window.NOOR_FACES || {};
   if(_lb) _lb.addEventListener("click", function(){
     recLang = (recLang === "ar-EG") ? "en-US" : "ar-EG";
     updateConvoUI();
-    toast(recLang === "ar-EG" ? "التعرّف بقى على العربي" : "التعرّف بقى على الإنجليزي");
+    toast(recLang === "ar-EG" ? "نور هتسمعك وتتكلم عربي" : "نور هتسمعك وتتكلم إنجليزي");
   });
 
   /* keep only the last thing he said + the last reply */
@@ -2441,7 +2441,14 @@ var FACES = window.NOOR_FACES || {};
       faceThinking();
       setTimeout(function(){
         faceSpeaking();
-        say(repV.en, function(){ afterNoorSpoke(!!clean); });
+        /* one language button drives both the recognizer and the voice */
+        if(recLang === "ar-EG" && repV.ar){
+          if(!arVoice) arVoice = pickArabicVoice();
+          if(arVoice) sayArabic(repV.ar, function(){ afterNoorSpoke(!!clean); });
+          else say(repV.en, function(){ afterNoorSpoke(!!clean); });
+        } else {
+          say(repV.en, function(){ afterNoorSpoke(!!clean); });
+        }
         setTimeout(function(){
           if(corrV.length) faceCorrect(1500); else faceHappy(1800);
         }, 2600);
