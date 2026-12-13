@@ -7,6 +7,7 @@
 
 
 
+
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -398,6 +399,8 @@ main{padding:14px 14px 6px;max-width:480px;margin:0 auto}
 .sentence-ar{font-size:15px;color:var(--muted);margin-bottom:14px}
 .chip{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:var(--red-d);background:var(--red-soft);border:1px solid #F3D4CC;padding:3px 9px;border-radius:999px}
   .keybanner{background:#BE3A2E;color:#fff;font-weight:800;font-size:14px;padding:12px 14px;border-radius:14px;margin:0 0 12px;cursor:pointer;text-align:center}
+  .langtoggle{border:2px solid #E6CFC4;background:#FFFDF9;color:#7D6A62;font:800 12px/1 system-ui;padding:7px 12px;border-radius:999px;margin-inline-start:8px;align-self:center}
+  .langtoggle.on{background:#BE3A2E;border-color:#BE3A2E;color:#fff}
 .btn{
   display:flex;align-items:center;justify-content:center;gap:8px;width:100%;
   border:0;border-radius:14px;padding:14px;font-size:15.5px;font-weight:700;cursor:pointer;
@@ -506,7 +509,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v108</div>
+  <div class="buildtag" id="buildTag">v109</div>
 </header>
 
 <main>
@@ -555,6 +558,7 @@ nav a.active svg{color:var(--red)}
         </svg>
         <span class="lvl" aria-hidden="true"><i id="micLvlFill"></i></span>
       </button>
+      <button class="langtoggle" id="langToggle" type="button" aria-label="لغة الكلام">أوتو</button>
       <div class="recbar" id="recBar" aria-live="polite">
         <span class="dot" aria-hidden="true"></span>
         <span class="t" id="recTime">0:00</span>
@@ -1136,6 +1140,7 @@ var FACES = window.NOOR_FACES || {};
   }
   var VOICE_PATH = ""; /* gemini | net | device | none */
   var TTS_LAST = "";   /* the exact reason the Gemini voice failed, shown in the label */
+  var TTS_QUOTA = false; /* 429 seen: stop asking Google again this session */
   function voiceStatus(){
     var el = document.getElementById("voiceNow");
     if(!el) return;
@@ -1357,6 +1362,24 @@ var FACES = window.NOOR_FACES || {};
       ban.style.display = (window.AI && AI.key) ? "none" : "block";
     };
     setTimeout(function(){ if(window.__noorKeyBanner) window.__noorKeyBanner(); }, 400);
+  })();
+  (function(){
+    var b = document.getElementById("langToggle");
+    function paint(){
+      if(!b) return;
+      b.textContent = FORCE_LANG === "ar" ? "عربي" : (FORCE_LANG === "en" ? "English" : "أوتو");
+      b.className = "langtoggle" + (FORCE_LANG ? " on" : "");
+    }
+    try{ FORCE_LANG = localStorage.getItem("noor.lang.v1") || ""; }catch(e){}
+    if(b) b.addEventListener("click", function(){
+      FORCE_LANG = FORCE_LANG === "" ? "ar" : (FORCE_LANG === "ar" ? "en" : "");
+      try{ localStorage.setItem("noor.lang.v1", FORCE_LANG); }catch(e){}
+      paint();
+      toast(FORCE_LANG === "ar" ? "هرد عليك بالمصري وأسمعك بالمصري"
+          : FORCE_LANG === "en" ? "I will answer and speak in English"
+          : "هحدد اللغة من كلامك");
+    });
+    paint();
   })();
   var _ttsTest = document.getElementById("ttsTest");
   if(_ttsTest) _ttsTest.addEventListener("click", function(){
@@ -2040,7 +2063,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v108";
+  var BUILD = "v109";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
@@ -2993,6 +3016,7 @@ var FACES = window.NOOR_FACES || {};
     cacheGet(key, function(blob){
       if(blob){ cb(null, URL.createObjectURL(blob), true); return; }
       if(ttsUsed() >= TTS_DAYCAP){ cb("الحد اليومي للتطبيق (" + TTS_DAYCAP + " تجارب) خلص"); return; }
+      if(TTS_QUOTA){ cb("صوت العقل خلص حده النهاردة · http 429"); return; }
       ttsEnsureModel(function(err, model){
         var q = ttsQueue(err ? "" : model);
         if(!q.length){ cb(err || "no tts model"); return; }
@@ -3015,7 +3039,7 @@ var FACES = window.NOOR_FACES || {};
             return r.json().then(function(j){ return {status: r.status, body: j}; });
           }).then(function(res){
             var d = apiErrDetail(res.body);
-            if(res.status === 429){ AI_LAST_ERR = d.message || AI_LAST_ERR; cb("صوت العقل: الحد اليومي · http 429"); return; }
+            if(res.status === 429){ AI_LAST_ERR = d.message || AI_LAST_ERR; TTS_QUOTA = true; cb("صوت العقل خلص حده النهاردة · http 429"); return; }
             if(res.status === 403 || res.status === 401 || isKeyProblem(d)){ AI_LAST_ERR = d.message || AI_LAST_ERR; cb("صوت العقل مش مسموح على مفتاحك · http " + res.status + (d.message ? ": " + String(d.message).slice(0, 70) : "")); return; }
             if(res.status !== 200){
               diagLog("tts try " + m + " -> " + res.status + " " + String(d.message || "").slice(0, 120));
@@ -3233,7 +3257,9 @@ var FACES = window.NOOR_FACES || {};
     if(String(code).indexOf("net") === 0) return "النت قطع قبل ما جوجل يرد. هرد من البنك الجاهز.";
     return "مش قادر أوصل لجوجل دلوقتي. هرد من البنك الجاهز.";
   }
+  var FORCE_LANG = ""; /* "" = decide from what was actually said */
   function detectLang(text){
+    if(FORCE_LANG) return FORCE_LANG;
     return /[\u0600-\u06FF]/.test(String(text || "")) ? "ar" : "en";
   }
 
