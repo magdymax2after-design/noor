@@ -19,6 +19,7 @@
 
 
 
+
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -521,7 +522,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v120</div>
+  <div class="buildtag" id="buildTag">v121</div>
 </header>
 
 <main>
@@ -1210,17 +1211,17 @@ var FACES = window.NOOR_FACES || {};
     srcHead.textContent = "جرّب المصادر بنفسك — دوس «اسمع» واختار اللي يعجبك";
     box.appendChild(srcHead);
     var SOURCES = [
-      {id: "net", name: "ResponsiveVoice (شبكة)", run: function(t, cb){
+      {id: "net", name: "صوت من النت", run: function(t, cb){
         gtSay(t, function(){ cb(null); }, function(reason){ cb(reason === "blocked" ? "محتاج لمسة على الشاشة (المتصفح منع التشغيل التلقائي)" : "الشبكة رفضت"); });
       }},
-      {id: "edge", name: "مايكروسوفت سلمى (مصري)", run: function(t, cb){
+      {id: "edge", name: "سلمى (مصرية)", run: function(t, cb){
         edgeTts(t, function(err, url){ if(url) playUrl(url, null); cb(err); });
       }},
-      {id: "gemini", name: "جوجل Leda (صوت العقل)", run: function(t, cb){
+      {id: "gemini", name: "Leda (جوجل)", run: function(t, cb){
         if(!AI.key){ cb("محتاج مفتاح"); return; }
         ttsSay(t, AI.voice || "Leda", function(err, url){ if(url) playUrl(url, null); cb(err); });
       }},
-      {id: "device", name: "صوت الجهاز (ar-EG)", run: function(t, cb){
+      {id: "device", name: "صوت الجهاز", run: function(t, cb){
         var v = pickArabicVoice();
         if(!v){ cb("مفيش صوت عربي على الجهاز"); return; }
         sayArabicDevice(t, function(){ cb(null); }, v);
@@ -1241,7 +1242,7 @@ var FACES = window.NOOR_FACES || {};
         primeAudio();
         src.run(TTS_SENTENCE, function(err){
           b.textContent = "اسمع";
-          if(err){ st.style.color = "#8E2419"; st.textContent = "مش شغال: " + err; diagLog("voice source " + src.name + ": " + err); return; }
+          if(err){ st.style.color = "#8E2419"; st.textContent = "مش شغال دلوقتي"; diagLog("voice source " + src.name + ": " + err); return; }
           st.style.color = "#1f6b33"; st.textContent = "شغال ✓";
           diagLog("voice source " + src.name + ": ok");
         });
@@ -1262,7 +1263,7 @@ var FACES = window.NOOR_FACES || {};
     });
     var gh = document.createElement("div");
     gh.className = "vgroup";
-    gh.textContent = AI.key ? "أصوات نور (جوجل)" : "أصوات نور (جوجل) — محتاج مفتاح جوجل";
+    gh.textContent = AI.key ? "أصوات Leda" : "أصوات Leda — محتاجة مفتاح";
     box.appendChild(gh);
     VOICES.forEach(function(v){
       var row = document.createElement("div");
@@ -1288,7 +1289,7 @@ var FACES = window.NOOR_FACES || {};
           if(err || !url){
             TTS_LAST = String(err || "no url");
             st.style.color = "#8E2419";
-            st.textContent = "خطأ: " + TTS_LAST + (AI_LAST_ERR ? " — " + String(AI_LAST_ERR).slice(0, 120) : "");
+            st.textContent = "مش شغال دلوقتي";
             diagLog("tts listen failed: " + TTS_LAST + " :: " + (AI_LAST_ERR || ""));
             voiceStatus();
             return;
@@ -1874,13 +1875,14 @@ var FACES = window.NOOR_FACES || {};
      Path 2 of the voice chain: Gemini TTS -> this -> the device voice. */
   var GT_STATE = 0; /* 0 untried, 1 works, 2 blocked */
   var gtAudioEl = null;
-  function gtCandidates(t){
+  function gtCandidates(t, lang){
+    var L = lang || "ar";
     var e = encodeURIComponent(t);
     return [
-      "https://code.responsivevoice.org/getvoice.php?t=" + e + "&tl=ar&sv=g1&vn=&pitch=0.5&rate=0.5&vol=1",
-      "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ar&q=" + e,
-      "https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=ar&q=" + e,
-      "https://translate.google.com/translate_tts?ie=UTF-8&client=gtx&tl=ar&ttsspeed=1&total=1&idx=0&textlen=" + t.length + "&q=" + e
+      "https://code.responsivevoice.org/getvoice.php?t=" + e + "&tl=" + L + "&sv=g1&vn=&pitch=0.5&rate=0.5&vol=1",
+      "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=" + L + "&q=" + e,
+      "https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=" + L + "&q=" + e,
+      "https://translate.google.com/translate_tts?ie=UTF-8&client=gtx&tl=" + L + "&ttsspeed=1&total=1&idx=0&textlen=" + t.length + "&q=" + e
     ];
   }
   function gtChunks(t){
@@ -1894,7 +1896,7 @@ var FACES = window.NOOR_FACES || {};
     if(cur) out.push(cur);
     return out;
   }
-  function gtSay(text, onDone, onFail){
+  function gtSay(text, onDone, onFail, lang){
     if(GT_STATE === 2){ if(onFail) onFail(); return; }
     var parts = gtChunks(text);
     if(!parts.length){ if(onDone) onDone(); return; }
@@ -1904,7 +1906,7 @@ var FACES = window.NOOR_FACES || {};
     function ok(){ if(ended) return; ended = true; if(guard) clearTimeout(guard); GT_STATE = 1; VOICE_PATH = "net"; voiceStatus(); if(onDone) onDone(); }
     function next(){
       if(i >= parts.length){ ok(); return; }
-      var cands = gtCandidates(parts[i++]), cj = 0;
+      var cands = gtCandidates(parts[i++], lang), cj = 0;
       function tryNext(){
         if(cj >= cands.length){ fail(); return; }
         var a = new Audio(cands[cj++]);
@@ -1998,11 +2000,9 @@ var FACES = window.NOOR_FACES || {};
     window.__noorLastVoice = chosen ? chosen.name : "";
     if(!voice) voice = pickVoice();
     var noVoice = !chosen && !voice;
-    if(!voice && !say._warned){
-      say._warned = true;
-      toast("مفيش صوت إنجليزي على الجهاز. نزّل حزمة اللغة الإنجليزية من إعدادات الصوت.");
-      diagLog("tts: no english voice");
-    }
+    if(!voice && !say._warned){ say._warned = true; diagLog("tts: no english voice"); }
+    /* no device voice at all: the English line comes from the network, with no message on screen */
+    if(noVoice){ gtSay(text, finish, finish, "en"); return; }
     u.onstart = function(){ talking = true; if(faceMode !== "speaking") faceSpeaking(); else startMouth(); };
     u.onboundary = function(){ if(talking){ setMouth(mouthState === "open" ? "mid" : "open"); } };
     u.onend = function(){ talking = false; stopMouth(); if(faceMode === "speaking") faceHappy(1600); finish(); };
@@ -2136,7 +2136,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v120";
+  var BUILD = "v121";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
@@ -3157,20 +3157,25 @@ var FACES = window.NOOR_FACES || {};
       timer = setTimeout(function(){ fin("edge timeout"); }, 6000);
     }).catch(function(){ EDGE_FAILS++; EDGE_RETRY_AT = Date.now() + 300000; cb("edge crypto"); });
   }
-  /* only the voice he chose speaks. no automatic switching between sources. */
+  /* the voice he chose speaks. if it is unreachable he still hears a voice, with no message on screen. */
   function ttsChain(text, cb){
     var src = VOICE_SRC;
     if(src === "edge"){
       edgeTts(text, function(e, u){
-        /* Microsoft is the chosen voice; if it is unreachable the phone speaks instead, silently */
+        /* Microsoft first; then the phone's own Arabic voice; then the network voice */
         if(!e && u){ cb(null, u, "edge"); return; }
+        diagLog("edge voice unavailable: " + e);
         cb(null, null, "device");
       });
       return;
     }
     if(src === "gemini"){
-      if(!AI.key){ cb("no key", null, "gemini"); return; }
-      ttsSay(text, AI.voice || "Leda", function(e, u){ cb(e, u, "gemini"); });
+      if(!AI.key){ cb(null, null, "device"); return; }
+      ttsSay(text, AI.voice || "Leda", function(e, u){
+        if(!e && u){ cb(null, u, "gemini"); return; }
+        diagLog("leda voice unavailable: " + e);
+        cb(null, null, "device");
+      });
       return;
     }
     if(src === "net"){
@@ -3426,14 +3431,15 @@ var FACES = window.NOOR_FACES || {};
     return /API_KEY_INVALID|PERMISSION_DENIED|UNAUTHENTICATED|API_KEY_EXPIRED|SERVICE_DISABLED/.test(t);
   }
   function aiErrorText(code){
-    var raw = AI_LAST_ERR ? (" — جوجل بتقول: " + AI_LAST_ERR) : "";
-    if(code === "bad key") return "مفتاح جوجل مرفوض. شوف المفتاح في «عن نور» وجرّب تاني" + raw;
-    if(code === "quota") return "الحد المجاني خلص النهاردة. جرّب بكرة أو استخدم مفتاح تاني" + raw;
-    if(code === "no model") return "المفتاح شغال بس مفيش موديل شات متاح عليه";
+    /* Arabic only on screen. the technical reason stays in the diagnostics log. */
+    diagLog("ai error: " + code + " :: " + (AI_LAST_ERR || ""));
+    if(code === "bad key") return "المفتاح محتاج يتظبط من «عن نور».";
+    if(code === "quota") return "الحد المجاني خلص النهاردة. جرّب بكرة.";
+    if(code === "no model") return "المفتاح شغال بس مفيش موديل متاح عليه.";
     if(code === "no key") return "";
-    if(String(code).indexOf("http ") === 0) return "جوجل رفض الطلب (" + String(code).slice(5) + ")" + raw;
-    if(String(code).indexOf("net") === 0) return "النت قطع قبل ما جوجل يرد. هرد من البنك الجاهز.";
-    return "مش قادر أوصل لجوجل دلوقتي. هرد من البنك الجاهز.";
+    if(String(code).indexOf("http ") === 0) return "السيرفر رفض الطلب. جرّب تاني بعد شوية.";
+    if(String(code).indexOf("net") === 0) return "النت قطع. هرد من الردود الجاهزة.";
+    return "مش قادر أوصل دلوقتي. هرد من الردود الجاهزة.";
   }
   var FORCE_LANG = ""; /* "" = decide from what was actually said */
   var VOICE_SRC_INIT = (function(){ try{ return localStorage.getItem("noor.voicesrc.v1") || ""; }catch(e){ return ""; } })();
