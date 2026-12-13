@@ -1107,7 +1107,7 @@ html:has(body.on-home){overflow:hidden}
     </div>
 
     <p class="hint">نور مساعدة للتعلم والتمرين. مش بديل عن مدرس بشري، ومفيش وعود بحفظ الإنجليزي في مدة معينة.</p>
-    <p class="hint" id="buildTag" style="text-align:center;opacity:.75">v146</p>
+    <p class="hint" id="buildTag" style="text-align:center;opacity:.75">v147</p>
 
     <details class="card aicard">
       <summary class="k" style="font-weight:800;cursor:pointer">إعدادات متقدمة — مفتاح جوجل (اختياري)</summary>
@@ -2625,7 +2625,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v146";
+  var BUILD = "v147";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
@@ -3288,7 +3288,10 @@ var FACES = window.NOOR_FACES || {};
         pb.addEventListener("click", function(){
           var url = AUDIO[m.ts];
           if(!url){ toast("الصوت مش محفوظ بعد إعادة التحميل"); return; }
+          stopAudio();
           var a = new Audio(url);
+          CUR_AUDIO = a;
+          a.onended = function(){ if(CUR_AUDIO === a) CUR_AUDIO = null; };
           a.play();
         });
         var bar = document.createElement("div"); bar.className = "bar";
@@ -3953,12 +3956,20 @@ var FACES = window.NOOR_FACES || {};
     }).catch(function(){ fin(); });
     return true;
   }
+  /* v147: only one clip may sound at a time. A second play() while the first is running
+     restarts the bar and the voice overlaps itself. */
+  var CUR_AUDIO = null;
+  function stopAudio(){
+    if(CUR_AUDIO){ try{ CUR_AUDIO.pause(); CUR_AUDIO.currentTime = 0; }catch(e){} CUR_AUDIO = null; }
+  }
   function playUrl(u, onDone){
     if(/^blob:/.test(String(u)) && playWebAudio(u, onDone)) return;
     try{
+      stopAudio();
       var a = new Audio(u);
-      a.onended = function(){ if(onDone) onDone(); };
-      a.onerror = function(){ if(onDone) onDone(); };
+      CUR_AUDIO = a;
+      a.onended = function(){ if(CUR_AUDIO === a) CUR_AUDIO = null; if(onDone) onDone(); };
+      a.onerror = function(){ if(CUR_AUDIO === a) CUR_AUDIO = null; if(onDone) onDone(); };
       var pr = a.play();
       if(pr && pr.catch) pr.catch(function(){ if(onDone) onDone(); });
       setTimeout(function(){ if(onDone) onDone(); }, 20000);
@@ -4433,19 +4444,39 @@ var COURSE = [
     var wrap = m ? m.parentNode : null;
     if(wrap) wrap.classList.toggle("listening", !!on);
   }
-  function recTick(){
+  /* v147: the counter is computed from the wall clock every frame, never incremented.
+     A killed interval used to freeze it on a number like 0:03; a time-derived value cannot drift. */
+  var recRAF = 0;
+  function recLoop(){
+    recRAF = 0;
     var el = document.getElementById("recTime");
-    if(!el) return;
-    var sec = Math.max(0, Math.round((Date.now() - convo.turnStart) / 1000));
-    el.textContent = Math.floor(sec / 60) + ":" + (sec % 60 < 10 ? "0" : "") + (sec % 60);
+    if(el && convo.recOn){
+      var sec = Math.max(0, Math.round((Date.now() - convo.turnStart) / 1000));
+      el.textContent = Math.floor(sec / 60) + ":" + (sec % 60 < 10 ? "0" : "") + (sec % 60);
+      recRAF = requestAnimationFrame(recLoop);
+    }
+  }
+  function recBarStart(){
+    convo.recOn = true;
+    if(convo.turnStart) recLoop();
+    if(!recRAF) recRAF = requestAnimationFrame(recLoop);
+  }
+  function recBarStop(){
+    convo.recOn = false;
+    if(recRAF){ cancelAnimationFrame(recRAF); recRAF = 0; }
+    if(recTimer){ clearInterval(recTimer); recTimer = null; }
   }
   function showRecBar(on){
     var b = document.getElementById("recBar");
     if(b) b.classList.toggle("on", !!on);
     var hero = document.querySelector(".hero");
     if(hero) hero.classList.toggle("rec", !!on);
-    if(on){ convo.turnStart = convo.turnStart || Date.now(); recTick(); recTimer = setInterval(recTick, 250); }
-    else if(recTimer){ clearInterval(recTimer); recTimer = null; }
+    if(on){
+      if(!convo.turnStart) convo.turnStart = Date.now();
+      recBarStart();
+    } else {
+      recBarStop();
+    }
   }
   function updateConvoUI(){
     var b = document.getElementById("convoStop");
@@ -4522,6 +4553,14 @@ var COURSE = [
         var el = document.getElementById(id);
         if(!el) return;
         el.addEventListener("click", function(ev){
+          /* v147: pressing the mic again while it records ends the turn with what it has,
+             instead of starting a second recording on top of the first. */
+          if(homeBusy){
+            ev.stopImmediatePropagation();
+            diagLog("mic pressed again -> flush");
+            endTurn();
+            return;
+          }
           var br = nativeBridge();
           if(!br || !br.start) return;
           var ok = true;
@@ -4529,6 +4568,8 @@ var COURSE = [
           if(!ok){ ev.stopImmediatePropagation(); toast("المايك مش متاح على الجهاز — اكتب رسالتك"); return; }
           ev.stopImmediatePropagation();
           homeBusy = true; homeTxt = ""; srRetries = 0;
+          convo.turnStart = Date.now();          /* v147: every turn starts its clock at 0:00 */
+          armTurnWatch();
           homeState("بتسمعك… اتكلم"); faceListening();
           if(!nativeStart(recLang)){ diagLog("native start failed for " + id); }
         }, true);
@@ -4546,7 +4587,11 @@ var COURSE = [
       homeSR.maxAlternatives = 1;
       homeSR.onstart = function(){ diagLog("home onstart lang=" + recLang); setExpression("asking"); };
       homeSR.onresult = function(e){
-        for(var i = e.resultIndex; i < e.results.length; i++){ homeTxt += e.results[i][0].transcript + " "; }
+        /* v147: rebuild the transcript from the full result list every time. Appending every
+           interim result is what stacked the same sentence into one bubble three times. */
+        var t = "";
+        for(var i = 0; i < e.results.length; i++){ t += e.results[i][0].transcript + " "; }
+        homeTxt = t;
         homeState("سامع: " + homeTxt.trim().slice(0, 42));
       };
       homeSR.onerror = function(e){
@@ -4576,6 +4621,7 @@ var COURSE = [
     if(homeBusy) return;
     homeBusy = true; homeTxt = ""; srRetries = 0;
     convo.turnStart = Date.now();
+    armTurnWatch();
     homeState(auto ? "بتسمعك… اتكلم" : "بتسمعك… اتكلم");
     homeStopUI(true);
     showRecBar(true);
@@ -4587,8 +4633,22 @@ var COURSE = [
     startSR();
   }
 
+  /* v147: a turn that never hears a final answer must not hang on the bar.
+     Eight seconds after the press we close it ourselves and say what we have. */
+  var TURN_CAP_MS = 8000, turnWatch = null;
+  function clearTurnWatch(){ if(turnWatch){ clearTimeout(turnWatch); turnWatch = null; } }
+  function armTurnWatch(){
+    clearTurnWatch();
+    turnWatch = setTimeout(function(){
+      turnWatch = null;
+      if(!homeBusy) return;
+      diagLog("turn cap " + TURN_CAP_MS + "ms reached");
+      endTurn();
+    }, TURN_CAP_MS);
+  }
   function endTurn(){
     if(!homeBusy) return;
+    clearTurnWatch();
     homeBusy = false;
     homeStopUI(false);
     showRecBar(false);
@@ -4699,11 +4759,42 @@ var COURSE = [
   window.addEventListener("orientationchange", fitHome);
   window.addEventListener("load", function(){ fitHome(); pinChat(); setTimeout(pinChat, 150); });
 
+  /* v147: a capture that repeats itself is a failed capture, not a long sentence.
+     The recognizer (and the worker behind it) can hand back the same phrase three or four
+     times; showing that reads as a glitch, so we drop it and ask the user to try again. */
+  function dedupeHeard(txt){
+    var s = String(txt || "").replace(/\s+/g, " ").trim();
+    if(!s) return "";
+    var w = s.split(" ");
+    var uniq = {};
+    for(var q = 0; q < w.length; q++) uniq[w[q]] = 1;
+    if(w.length >= 3 && Object.keys(uniq).length === 1) return "";
+    if(w.length < 6) return s;
+    /* the same block of 2..5 words, three or more times in a row */
+    for(var n = 2; n <= 5; n++){
+      for(var i = 0; i + n * 3 <= w.length; i++){
+        var block = w.slice(i, i + n).join(" "), k = 1;
+        while(i + (k + 1) * n <= w.length && w.slice(i + k * n, i + (k + 1) * n).join(" ") === block) k++;
+        if(k >= 3) return "";
+      }
+    }
+    /* the same 2..3 words scattered across most of the sentence */
+    for(var m = 2; m <= 3; m++){
+      var counts = {}, best = 0;
+      for(var j = 0; j + m <= w.length; j++){
+        var key = w.slice(j, j + m).join(" ");
+        counts[key] = (counts[key] || 0) + 1;
+        if(counts[key] > best) best = counts[key];
+      }
+      if(best >= 3 && (best * m) >= w.length * 0.5) return "";
+    }
+    return s;
+  }
   function handleChatHeard(txt, voice){
-    var clean = String(txt || "").trim();
+    var clean = dedupeHeard(txt);
     if(voice){
       var vts = voice.ts || Date.now();
-      chatLog.push({role: "me", voice: true, dur: voice.dur || 0, en: clean, ts: vts});
+      if(clean) chatLog.push({role: "me", voice: true, dur: voice.dur || 0, en: clean, ts: vts});
       if(voice.hasAudio) AUDIO[vts] = AUDIO[vts] || null;
       saveChat();
       var corrV = clean ? correctFree(clean) : [];
@@ -4718,7 +4809,7 @@ var COURSE = [
           save(); renderMistakes(); renderChrome();
         }
       }
-      var bankReply = !clean ? (SR_DEAD ? {en: "", ar: "المايك مش بيسمع جوه التطبيق ده. اكتب رسالتك في الخانة تحت وأنا أرد عليك.", ai: false, arFirst: true} : {en: "Sorry, I did not catch that. Say it again, please.", ar: "معلش، مجبتش اللي قلته. قوله تاني لو سمحت."})
+      var bankReply = !clean ? (SR_DEAD ? {en: "", ar: "المايك مش بيسمع جوه التطبيق ده. اكتب رسالتك في الخانة تحت وأنا أرد عليك.", ai: false, arFirst: true} : {en: "I didn't catch that. Come closer to the phone and try again.", ar: "مسمعتكش، قرّب من الموبايل وجرب تاني", ai: false, arFirst: true})
                 : (corrV.length ? pickFrom(REPLIES.fix) : pickReply(clean));
       var saidLang = detectLang(clean);
       homeState("نور بتفكر…");
