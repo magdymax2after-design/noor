@@ -9,6 +9,7 @@
 
 
 
+
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -510,7 +511,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v110</div>
+  <div class="buildtag" id="buildTag">v111</div>
 </header>
 
 <main>
@@ -2065,7 +2066,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v110";
+  var BUILD = "v111";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
@@ -2826,7 +2827,9 @@ var FACES = window.NOOR_FACES || {};
     "If the student wrote in Arabic, line 1 is still English (that is what they are learning) and line 2 explains it in Egyptian Arabic.",
     "If the student wrote English, line 1 corrects or answers in English and line 2 translates it.",
     "Two short lines only. No paragraphs, no lists, no headings.",
-    "Never leave the teacher role. Never invent facts about the student."
+    "Never leave the teacher role. Never invent facts about the student.",
+    "Your tone is warm, light and a little playful, like a friendly Egyptian teacher who jokes a bit. Never sarcastic about the learner, never preachy, never stiff.",
+    "Vary your encouragement every time: no fixed 'well done' formula, and never open two replies the same way."
   ].join(" ");
   /* the Arabic brain: a different teacher, not a translation of the English one */
   var AI_SYSTEM_AR = [
@@ -2836,7 +2839,9 @@ var FACES = window.NOOR_FACES || {};
     "Never answer a question with a generic chat reply. Never use a template. Vary your words every time.",
     "Write clean, understandable Egyptian Arabic. Never write Arabic letters as a phonetic spelling of an English word, and never produce broken words.",
     "Format: the first line starts with AR: and holds the Egyptian Arabic answer. The second line starts with EN: and holds one short correct English sentence (A1-A2) when an example helps.",
-    "Two or three lines total. No lists, no headings, no transliteration."
+    "Two or three lines total. No lists, no headings, no transliteration.",
+    "كلامك خفيف ودافي ومصري طبيعي، زي مدرّسة صاحبة الطالب. هزار بسيط لما يناسب، ومش سخرية من المتعلم. متزنّش ومتتكلميش بوعظ.",
+    "نوّع التشجيع: مش «برافو عليك» كل مرة، ومتبدأيش ردين بنفس الافتتاحية."
   ].join(" ");
 
   function aiLoad(){
@@ -3243,7 +3248,16 @@ var FACES = window.NOOR_FACES || {};
     }
     var url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(AI.model) + ":generateContent";
     var body = {
-      system_instruction: {parts: [{text: (detectLang(text) === "ar" ? AI_SYSTEM_AR : AI_SYSTEM)}]},
+      system_instruction: {parts: [{text: (function(){
+        var sys = (detectLang(text) === "ar" ? AI_SYSTEM_AR : AI_SYSTEM);
+        try{
+          var recent = chatLog.filter(function(m){ return m.role === "noor"; }).slice(-5)
+            .map(function(m){ return String(m.ar || m.en || "").split(/[.!؟?]/)[0].trim().slice(0, 40); })
+            .filter(function(s){ return s; });
+          if(recent.length) sys += " Do not open your reply with any of these lines you already used: " + recent.join(" / ") + ".";
+        }catch(e){}
+        return sys;
+      })()}]},
       contents: [{role: "user", parts: [{text: String(text || "")}]}],
       generationConfig: {temperature: 0.6, maxOutputTokens: 200}
     };
