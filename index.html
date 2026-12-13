@@ -21,6 +21,7 @@
 
 
 
+
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -523,7 +524,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v122</div>
+  <div class="buildtag" id="buildTag">v123</div>
 </header>
 
 <main>
@@ -1157,9 +1158,9 @@ var FACES = window.NOOR_FACES || {};
   var NET_FIRST = false; /* the chosen voice failed: speak from the network instead of the phone */
   var TTS_LAST = "";   /* the exact reason the Gemini voice failed, shown in the label */
   var TTS_QUOTA = false; /* 429 seen: stop asking Google again this session */
-  var VOICE_SRC = VOICE_SRC_INIT || "edge"; /* he picked Microsoft; stored in localStorage */
+  var VOICE_SRC = VOICE_SRC_INIT || "device"; /* his phone speaks; stored in localStorage */
   function voiceName(src){
-    return ({edge: "سلمى", device: "صوت الجهاز", gemini: "Leda", net: "صوت من النت"})[src] || "";
+    return ({edge: "سلمى", device: "الجهاز", gemini: "Leda", net: "صوت من النت"})[src] || "";
   }
   function voiceStatus(){
     var el = document.getElementById("voiceNow");
@@ -2157,7 +2158,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v122";
+  var BUILD = "v123";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
@@ -3466,7 +3467,20 @@ var FACES = window.NOOR_FACES || {};
     return "مش قادر أوصل دلوقتي. هرد من الردود الجاهزة.";
   }
   var FORCE_LANG = ""; /* "" = decide from what was actually said */
-  var VOICE_SRC_INIT = (function(){ try{ return localStorage.getItem("noor.voicesrc.v1") || ""; }catch(e){ return ""; } })();
+  var VOICE_SRC_INIT = (function(){
+    var v = "";
+    try{ v = localStorage.getItem("noor.voicesrc.v1") || ""; }catch(e){ return ""; }
+    /* Microsoft is blocked on his network, so an old stored "edge" default becomes the phone voice once.
+       a choice he makes in the list after this stays exactly as he made it. */
+    try{
+      if(v === "edge" && !localStorage.getItem("noor.voicesrc.mig.v1")){
+        localStorage.setItem("noor.voicesrc.mig.v1", "1");
+        localStorage.setItem("noor.voicesrc.v1", "device");
+        v = "device";
+      }
+    }catch(e){}
+    return v;
+  })();
   function detectLang(text){
     if(FORCE_LANG) return FORCE_LANG;
     return /[\u0600-\u06FF]/.test(String(text || "")) ? "ar" : "en";
