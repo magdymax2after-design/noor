@@ -36,7 +36,8 @@ body{
     radial-gradient(120% 60% at 50% 0%, #FBE9DF 0%, rgba(253,247,236,0) 62%),
     var(--cream);
   color:var(--ink);font-size:16px;line-height:1.6;
-  padding-bottom:calc(84px + env(safe-area-inset-bottom));
+  padding-bottom:calc(112px + env(safe-area-inset-bottom));
+  scroll-padding-bottom:calc(112px + env(safe-area-inset-bottom));
   -webkit-font-smoothing:antialiased;
   min-height:100vh;
 }
@@ -99,6 +100,16 @@ main{padding:14px 14px 6px;max-width:480px;margin:0 auto}
     box-shadow:0 0 7px rgba(255,255,255,.95);transition:width 70ms linear}
   .hero .talk .mic.hot .lvl i{background:#FFE9A8}
   .hero .talk .mic.hot{box-shadow:0 10px 26px rgba(120,20,12,.6), inset 0 -3px 0 rgba(0,0,0,.15)}
+  .hero .recbar{display:none;align-items:center;gap:7px;margin:7px auto 0;padding:3px 10px;border-radius:999px;
+    background:rgba(0,0,0,.45);color:#fff;font-size:11.5px;font-weight:700;line-height:1;
+    backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+  .hero .recbar.on{display:flex}
+  .hero.rec .plate{display:none}
+  .hero .recbar .dot{width:8px;height:8px;border-radius:50%;background:#FF5A47;animation:recpulse 1s ease-in-out infinite}
+  @keyframes recpulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.75)}}
+  .hero .recbar .t{font-variant-numeric:tabular-nums;min-width:30px}
+  .hero .recbar .lv{width:58px;height:5px;border-radius:3px;background:rgba(255,255,255,.25);overflow:hidden}
+  .hero .recbar .lv i{display:block;height:100%;width:0;border-radius:3px;background:#fff;transition:width 70ms linear}
   .convostop{margin-top:2px;border:1px solid rgba(255,255,255,.45);background:rgba(0,0,0,.30);color:#fff;
     border-radius:9px;padding:4px 10px;font:inherit;font-size:11px;font-weight:700;cursor:pointer;
     backdrop-filter:blur(2px)}
@@ -228,8 +239,8 @@ main{padding:14px 14px 6px;max-width:480px;margin:0 auto}
 
   .homeshat{margin:14px 0 4px}
   /* chat scrolls inside its own box: the page never jumps when a reply lands */
-  #homeChat .chatlog{max-height:min(46vh,340px);overflow-y:auto;-webkit-overflow-scrolling:touch;
-    padding-bottom:4px;scroll-behavior:smooth}
+  #homeChat .chatlog{max-height:min(32vh,300px);overflow-y:auto;-webkit-overflow-scrolling:touch;
+    padding-bottom:4px;margin-bottom:6px;scroll-behavior:smooth}
   #homeChat .msg{max-width:92%}
   .vnote{display:flex;align-items:center;gap:9px;margin-top:6px}
   .vnote .play{width:34px;height:34px;border-radius:50%;border:0;background:#fff;color:var(--red);font-size:15px;
@@ -410,7 +421,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v49</div>
+  <div class="buildtag" id="buildTag">v52</div>
 </header>
 
 <main>
@@ -457,6 +468,11 @@ nav a.active svg{color:var(--red)}
         </svg>
         <span class="lvl" aria-hidden="true"><i id="micLvlFill"></i></span>
       </button>
+      <div class="recbar" id="recBar" aria-live="polite">
+        <span class="dot" aria-hidden="true"></span>
+        <span class="t" id="recTime">0:00</span>
+        <span class="lv" aria-hidden="true"><i id="recLvlFill"></i></span>
+      </div>
       <div class="talk-label" id="homeState">دوس واتكلم مع نور</div>
       <div class="talk-sub" id="homeHint">دوسة تسجل فويس نوت، ونور ترد في الشات اللي فوق.</div>
       <button class="convostop" id="convoStop" type="button" style="display:none">إيقاف المحادثة</button>
@@ -1058,9 +1074,9 @@ var FACES = window.NOOR_FACES || {};
       neutral: "", happy: "", thinking: "", correcting: "",
       listening: "", welcome: "", explaining: ""
     },
-    hands: {                     /* hand pose -> hand layer */
-      "hand-idle": "", "hand-welcome": "", "hand-explain": "", "hand-point": "",
-      "hand-happy": "", "hand-think": "", "hand-correct": ""
+    hands: {                     /* hand pose -> hand layer (names from MANIFEST.txt) */
+      "hand-neutral": "", "hand-welcome": "", "hand-explaining": "", "hand-pointing": "",
+      "hand-happy": "", "hand-thinking": "", "hand-correcting": ""
     },
     mouthFrames: ["closed", "mid", "open", "blink"]
   };
@@ -1390,7 +1406,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v49";
+  var BUILD = "v52";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
@@ -2101,6 +2117,21 @@ var FACES = window.NOOR_FACES || {};
     try{ if(homeRec && homeRec.state !== "inactive") homeRec.stop(); }catch(e){}
     stopMeter();
   }
+  var recTimer = null;
+  function recTick(){
+    var el = document.getElementById("recTime");
+    if(!el) return;
+    var sec = Math.max(0, Math.round((Date.now() - convo.turnStart) / 1000));
+    el.textContent = Math.floor(sec / 60) + ":" + (sec % 60 < 10 ? "0" : "") + (sec % 60);
+  }
+  function showRecBar(on){
+    var b = document.getElementById("recBar");
+    if(b) b.classList.toggle("on", !!on);
+    var hero = document.querySelector(".hero");
+    if(hero) hero.classList.toggle("rec", !!on);
+    if(on){ convo.turnStart = convo.turnStart || Date.now(); recTick(); recTimer = setInterval(recTick, 250); }
+    else if(recTimer){ clearInterval(recTimer); recTimer = null; }
+  }
   function updateConvoUI(){
     var b = document.getElementById("convoStop");
     if(b) b.style.display = convo.on ? "inline-block" : "none";
@@ -2108,8 +2139,11 @@ var FACES = window.NOOR_FACES || {};
 
   /* live mic level: RMS from the same stream, ~20 times a second */
   function setLevel(pct){
+    var w = Math.max(0, Math.min(100, pct)) + "%";
     var bar = document.getElementById("micLvlFill");
-    if(bar) bar.style.width = Math.max(0, Math.min(100, pct)) + "%";
+    if(bar) bar.style.width = w;
+    var bar2 = document.getElementById("recLvlFill");
+    if(bar2) bar2.style.width = w;
     var mic = document.getElementById("homeMic");
     if(mic) mic.classList.toggle("hot", pct > 14);
     window.__noorLevel = pct;
@@ -2191,6 +2225,7 @@ var FACES = window.NOOR_FACES || {};
     convo.turnStart = Date.now();
     homeState(auto ? "بتسمعك… اتكلم" : "بتسجل… دوس تاني عشان تبعت");
     homeStopUI(true);
+    showRecBar(true);
     faceListening();
     if(FAKE_HEARD.length){
       var ft = FAKE_HEARD.shift();
@@ -2200,7 +2235,7 @@ var FACES = window.NOOR_FACES || {};
       diagLog("recorder unsupported");
       var tb0 = document.getElementById("homeTypeBox");
       if(tb0) tb0.style.display = "block";
-      homeBusy = false; homeStopUI(false);
+      homeBusy = false; homeStopUI(false); showRecBar(false);
       return;
     }
     navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: false, autoGainControl: true}}).then(function(stream){
@@ -2212,6 +2247,7 @@ var FACES = window.NOOR_FACES || {};
         var dur = (Date.now() - homeStart) / 1000;
         try{ stream.getTracks().forEach(function(tr){ tr.stop(); }); }catch(e){}
         stopMeter();
+        showRecBar(false);
         var ts = Date.now();
         if(homeChunks.length){
           AUDIO[ts] = URL.createObjectURL(new Blob(homeChunks, {type: homeChunks[0].type || "audio/webm"}));
@@ -2228,7 +2264,7 @@ var FACES = window.NOOR_FACES || {};
       homeState("مش قادر أوصل للمايك: " + (e && e.name) + " — اكتب في الخانة اللي تحت");
       var tb = document.getElementById("homeTypeBox");
       if(tb) tb.style.display = "block";
-      homeBusy = false; homeStopUI(false); stopMeter();
+      homeBusy = false; homeStopUI(false); stopMeter(); showRecBar(false);
       convo.auto = false; convo.on = false; updateConvoUI();
     });
   }
@@ -2240,8 +2276,8 @@ var FACES = window.NOOR_FACES || {};
     try{ if(homeSR) homeSR.stop(); }catch(e){}
     try{
       if(homeRec && homeRec.state !== "inactive") homeRec.stop();
-      else { stopMeter(); handleChatHeard(homeTxt, {dur: 0, ts: Date.now(), hasAudio: false}); }
-    }catch(e){ stopMeter(); }
+      else { stopMeter(); showRecBar(false); handleChatHeard(homeTxt, {dur: 0, ts: Date.now(), hasAudio: false}); }
+    }catch(e){ stopMeter(); showRecBar(false); }
   }
 
   function homeMicPress(){
@@ -2262,9 +2298,13 @@ var FACES = window.NOOR_FACES || {};
 
   /* keep only the last thing Noor said on screen, drop the old voice note */
   function trimChat(){
-    var lastNoor = null;
-    for(var i = chatLog.length - 1; i >= 0; i--){ if(chatLog[i].role === "noor"){ lastNoor = chatLog[i]; break; } }
-    chatLog = lastNoor ? [lastNoor] : [];
+    var lastMe = null, lastNoor = null;
+    for(var i = chatLog.length - 1; i >= 0; i--){
+      if(!lastNoor && chatLog[i].role === "noor") lastNoor = chatLog[i];
+      if(!lastMe && chatLog[i].role === "me") lastMe = chatLog[i];
+      if(lastMe && lastNoor) break;
+    }
+    chatLog = [lastMe, lastNoor].filter(Boolean);
     saveChat(); renderChat();
   }
 
@@ -2470,4 +2510,4 @@ var FACES = window.NOOR_FACES || {};
 })();
 </script>
 </body>
-  </html>
+                      </html>
