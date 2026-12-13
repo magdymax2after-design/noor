@@ -5,6 +5,7 @@
 
 
 
+
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -504,7 +505,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v106</div>
+  <div class="buildtag" id="buildTag">v107</div>
 </header>
 
 <main>
@@ -1853,6 +1854,7 @@ var FACES = window.NOOR_FACES || {};
     function done(){ if(fin) return; fin = true; if(onDone) onDone(); }
     var u = new SpeechSynthesisUtterance(text);
     u.lang = arVoice.lang; try{ u.voice = arVoice; }catch(e){} u.rate = 0.9;
+    VOICE_PATH = "device"; voiceStatus();
     window.__noorLastVoice = arVoice.name;
     u.onend = done;
     u.onerror = done;
@@ -2037,7 +2039,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v106";
+  var BUILD = "v107";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
@@ -2875,7 +2877,7 @@ var FACES = window.NOOR_FACES || {};
     {id: "Kore", label: "دافي وواضح"}
   ];
   var TTS_SENTENCE = "أهلاً يا مجدي، أنا نور. Let's practice English together.";
-  var TTS_DAYCAP = 5;
+  var TTS_DAYCAP = 300;
 
   function ttsDayKey(){ return "noor.ttsday." + new Date().toISOString().slice(0, 10); }
   function ttsUsed(){
