@@ -497,7 +497,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v98</div>
+  <div class="buildtag" id="buildTag">v99</div>
 </header>
 
 <main>
@@ -1124,7 +1124,7 @@ var FACES = window.NOOR_FACES || {};
     var el = document.getElementById("voiceNow");
     if(!el) return;
     var who;
-    if(VOICE_PATH === "gemini"){ who = "نور (" + (AI.voice || "جوجل") + ") · جوجل"; }
+    if(VOICE_PATH === "gemini"){ who = "صوت العقل · نور (" + (AI.voice || "Aoede") + ")"; }
     else if(VOICE_PATH === "net"){ who = "صوت من النت (MP3)"; }
     else if(VOICE_PATH === "device"){ who = "صوت الجهاز"; }
     else if(VOICE_PATH === "none"){ who = "الصوت مش شغال — دوس «اسمع» تحت الرد"; }
@@ -1945,7 +1945,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v98";
+  var BUILD = "v99";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
@@ -2777,7 +2777,8 @@ var FACES = window.NOOR_FACES || {};
     {id: "Achernar", label: "ناعم"},
     {id: "Leda", label: "شبابي"},
     {id: "Vindemiatrix", label: "لطيف"},
-    {id: "Aoede", label: "خفيف"}
+    {id: "Aoede", label: "خفيف"},
+    {id: "Kore", label: "دافي وواضح"}
   ];
   var TTS_SENTENCE = "أهلاً يا مجدي، أنا نور. Let's practice English together.";
   var TTS_DAYCAP = 5;
@@ -2947,7 +2948,44 @@ var FACES = window.NOOR_FACES || {};
       });
     });
   }
+  /* Web Audio playback: an AudioContext unlocked by a tap is not subject to the autoplay
+     block that silences <audio> inside an app WebView. Used for the Gemini voice. */
+  var AUDIO_CTX = null;
+  function audioCtx(){
+    if(AUDIO_CTX) return AUDIO_CTX;
+    var C = window.AudioContext || window.webkitAudioContext;
+    if(!C) return null;
+    try{ AUDIO_CTX = new C(); }catch(e){ AUDIO_CTX = null; }
+    return AUDIO_CTX;
+  }
+  function primeAudio(){
+    var c = audioCtx();
+    if(!c) return;
+    try{ if(c.state === "suspended") c.resume(); }catch(e){}
+  }
+  document.addEventListener("click", primeAudio, true);
+  document.addEventListener("touchstart", primeAudio, true);
+  function playWebAudio(u, onDone){
+    var c = audioCtx();
+    if(!c) return false;
+    var finished = false;
+    function fin(){ if(finished) return; finished = true; if(onDone) onDone(); }
+    try{ if(c.state === "suspended") c.resume(); }catch(e){}
+    fetch(u).then(function(r){ return r.arrayBuffer(); }).then(function(b){
+      return new Promise(function(res, rej){ c.decodeAudioData(b, res, rej); });
+    }).then(function(buf){
+      var src = c.createBufferSource();
+      src.buffer = buf;
+      src.connect(c.destination);
+      src.onended = fin;
+      src.start(0);
+      window.__noorSrc = src;
+      setTimeout(fin, Math.round((buf.duration || 4) * 1000) + 1500);
+    }).catch(function(){ fin(); });
+    return true;
+  }
   function playUrl(u, onDone){
+    if(/^blob:/.test(String(u)) && playWebAudio(u, onDone)) return;
     try{
       var a = new Audio(u);
       a.onended = function(){ if(onDone) onDone(); };
@@ -3555,9 +3593,9 @@ var COURSE = [
           faceSpeaking();
           function doneAll(){ afterNoorSpoke(!!clean); }
           var full = (repV.en || "") + (repV.ar ? " " + repV.ar : "");
-          if(AI.key && AI.voice && full){
+          if(AI.key && full){
             /* the voice he picked speaks the whole reply, English then Arabic */
-            ttsSay(full, AI.voice, function(err, url){
+            ttsSay(full, AI.voice || "Aoede", function(err, url){
               if(err || !url){
                 diagLog("tts reply fallback: " + err);
                 var vmsg = (err === "quota") ? "حد جوجل الصوتي خلص النهاردة — هكلمك بصوت الجهاز"
@@ -3652,8 +3690,8 @@ var COURSE = [
         var en = r.en || "", ar = r.ar || "";
         var full = en + (ar ? " " + ar : "");
         function spoken(){ setTimeout(function(){ talkStatus("chat", "دوس واتكلم تاني"); setExpression("neutral"); }, 2800); }
-        if(AI.key && AI.voice && full){
-          ttsSay(full, AI.voice, function(err, url){
+        if(AI.key && full){
+          ttsSay(full, AI.voice || "Aoede", function(err, url){
             if(err || !url){
               var vmsg = (err === "quota") ? "حد جوجل الصوتي خلص النهاردة — هكلمك بصوت الجهاز"
                        : (err === "bad key") ? "مفتاح جوجل مرفوض — هكلمك بصوت الجهاز"
