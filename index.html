@@ -31,6 +31,7 @@
 
 
 
+
 <html lang="ar" dir="rtl">
 <head>
   <meta name="referrer" content="no-referrer">
@@ -534,7 +535,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v134</div>
+  <div class="buildtag" id="buildTag">v135</div>
 </header>
 
 <main>
@@ -2209,7 +2210,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v134";
+  var BUILD = "v135";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
@@ -3995,7 +3996,31 @@ var COURSE = [
   }
 
   /* the recognizer owns the mic: no stream, no recorder next to it */
+  /* the APK's own speech recognizer talks to the page through this bridge */
+  window.onNativeASR = function(raw){
+    try{
+      var d = (typeof raw === "string") ? JSON.parse(raw) : (raw || {});
+      if(d && d.type === "error"){
+        diagLog("native asr error: " + (d.code || "?"));
+        if(!homeBusy) return;
+        homeState("المايك مش متاح هنا — اكتب في الخانة تحت");
+        endTurn();
+        return;
+      }
+      var txt = String((d && d.text) || "").trim();
+      diagLog("native asr result len=" + txt.length);
+      if(!homeBusy) return;
+      if(!txt){ homeState("مسمعتش — جرّب تاني"); endTurn(); return; }
+      homeTxt = txt + " ";
+      homeState("سامع: " + txt.slice(0, 42));
+      endTurn();
+    }catch(e){ diagLog("native asr parse: " + e); }
+  };
   function startSR(){
+    if(window.NativeASR && window.NativeASR.start){
+      try{ diagLog("native asr start lang=" + recLang); window.NativeASR.start(recLang); setExpression("asking"); return; }
+      catch(e){ diagLog("native asr throw: " + e.name); }
+    }
     if(!SRClass){ showNoSr(); return; }
     try{
       homeSR = new SRClass();
