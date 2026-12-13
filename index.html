@@ -1274,8 +1274,6 @@ var FACES = window.NOOR_FACES || {};
       box.appendChild(s);
     });
 
-    paintSayChips(res);
-
     var note = $("sayNote");
     var parts = [];
     if(res.ok){
@@ -1304,6 +1302,7 @@ var FACES = window.NOOR_FACES || {};
       parts.push("ده اللي المتصفح سمعه، مش حكم على نطقك. جرّب تاني أو اسمع نور وهي بتقولها.");
       note.textContent = parts.join(" ");
     }
+    paintSayChips(res);
     talkStatus("say", "نور بتتكلم…");
     setTimeout(function(){
       say(target);
