@@ -362,7 +362,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v44</div>
+  <div class="buildtag" id="buildTag">v45</div>
 </header>
 
 <main>
@@ -1014,14 +1014,28 @@ var FACES = window.NOOR_FACES || {};
     var u = new SpeechSynthesisUtterance(text);
     u.lang = "en-US";
     u.rate = 0.9;
-    if(!voice) voice = pickVoice();
     if(voice) u.voice = voice;
+    if(!voice) voice = pickVoice();
+    if(!voice && !say._warned){
+      say._warned = true;
+      toast("مفيش صوت إنجليزي على الجهاز. نزّل حزمة اللغة الإنجليزية من إعدادات الصوت.");
+      diagLog("tts: no english voice");
+    }
     u.onstart = function(){ talking = true; startMouth(); };
     u.onboundary = function(){ if(talking){ setMouth(mouthState === "open" ? "mid" : "open"); } };
     u.onend = function(){ talking = false; stopMouth(); };
     u.onerror = function(){ talking = false; stopMouth(); };
     window.speechSynthesis.cancel();
-    window.speechSynthesis.speak(u);
+    try{ window.speechSynthesis.speak(u); }catch(e){ diagLog("tts speak throw: " + e.name); }
+    clearInterval(window.__ttsPoll);
+    var started = Date.now();
+    window.__ttsPoll = setInterval(function(){
+      var sp = false;
+      try{ sp = window.speechSynthesis.speaking || window.speechSynthesis.pending; }catch(e){}
+      if(sp && !talking){ talking = true; startMouth(); }
+      if(Date.now() - started > Math.min(25000, 110 * String(text).length + 4000)){ clearInterval(window.__ttsPoll); }
+    }, 120);
+    setTimeout(function(){ if(talking){ talking = false; stopMouth(); } }, Math.min(25000, 110 * String(text).length + 2500));
   }
 
   $("sayBtn").addEventListener("click", function(){
@@ -1138,7 +1152,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v44";
+  var BUILD = "v45";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
@@ -1907,6 +1921,11 @@ var FACES = window.NOOR_FACES || {};
   /* test hook: only with ?fake=1, lets a test push transcripts instead of the mic */
   if(location.search.indexOf("fake=1") !== -1){
     window.__noorFake = function(txt){ FAKE_HEARD.push(String(txt)); };
+    window.__noorSpeakTest = function(text){
+      setExpression("neutral");
+      talking = true; startMouth();
+      setTimeout(function(){ talking = false; stopMouth(); }, Math.min(20000, 80 * String(text).length + 600));
+    };
   }
 
 
