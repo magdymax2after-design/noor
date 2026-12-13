@@ -86,7 +86,8 @@ main{padding:14px 14px 6px;max-width:480px;margin:0 auto}
 /* hero */
 .hero{position:relative;border-radius:24px;overflow:hidden;background:#E9E3DD;box-shadow:0 14px 30px rgba(142,36,25,.16)}
 .face{position:relative;width:100%;aspect-ratio:992/1080;animation:breathe 4s ease-in-out infinite;transform-origin:50% 60%}
-.face img.base{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+.face img.base{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;
+    transition:opacity 90ms linear}
 .face img.patch{position:absolute;display:block;object-fit:fill}
 
   /* record button lives inside the portrait */
@@ -132,7 +133,9 @@ main{padding:14px 14px 6px;max-width:480px;margin:0 auto}
   .stage .lyr{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
   .face .stage .lyr.body, .face .stage .lyr.head{opacity:1}
   .stage .body{z-index:0}
-  .stage .head{z-index:1;transform-origin:var(--head-o,50% 88%);
+  .stage .pose{z-index:1;opacity:0;transition:opacity 170ms linear;will-change:opacity}
+  .stage .pose.on{opacity:1}
+  .stage .head{z-index:2;transform-origin:var(--head-o,50% 88%);
     transition:transform 900ms cubic-bezier(.4,0,.3,1);will-change:transform}
   .calm .stage .head{transition-duration:1600ms}
   .stage .hands{z-index:3;opacity:0;transition:opacity 170ms linear;pointer-events:none;will-change:opacity}
@@ -421,7 +424,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v52</div>
+  <div class="buildtag" id="buildTag">v56</div>
 </header>
 
 <main>
@@ -447,6 +450,8 @@ nav a.active svg{color:var(--red)}
       <div class="face" id="face">
         <div class="stage" id="stage">
           <img class="lyr body" id="stageBody" alt="" aria-hidden="true" style="display:none">
+          <img class="lyr pose" id="poseA" alt="" aria-hidden="true">
+          <img class="lyr pose" id="poseB" alt="" aria-hidden="true">
           <div class="lyr head" id="stageHead">
             <img class="base" id="faceBase" src="" alt="نور، مدرّسة الإنجليزي">
             <img class="base" id="faceBase2" src="" alt="" aria-hidden="true" style="opacity:0">
@@ -740,6 +745,11 @@ nav a.active svg{color:var(--red)}
 
 <div class="toast" id="toast"></div>
 
+<script src="avatar-art-1.js"></script>
+<script src="avatar-art-2.js"></script>
+<script src="avatar-art-3.js"></script>
+<script src="avatar-art-4.js"></script>
+<script src="avatar-art-5.js"></script>
 <script src="faces-a.js"></script>
 <script>
 var FACES = window.NOOR_FACES || {};
@@ -1063,6 +1073,7 @@ var FACES = window.NOOR_FACES || {};
   applyMotionPref();
   headWrap();
   motionStep();
+  if(window.AVATAR_ART && window.NoorStage) window.NoorStage.apply();
 
 
   /* ---------- stage art slots (empty until the full art set lands) ----------
@@ -1081,23 +1092,61 @@ var FACES = window.NOOR_FACES || {};
     mouthFrames: ["closed", "mid", "open", "blink"]
   };
   var HAND_POSES = STAGE.hands;
+  if(window.AVATAR_ART && window.AVATAR_ART.heads){
+    STAGE.body = window.AVATAR_ART.body;
+    STAGE.heads = window.AVATAR_ART.heads;
+    STAGE.hands = window.AVATAR_ART.hands;
+    HAND_POSES = STAGE.hands;
+  }
   var handFront = null;
 
   function handEls(){
     return [document.getElementById("handA"), document.getElementById("handB")];
   }
-  function setHandPose(name){
-    var els = handEls();
-    if(!els[0]) return;
-    var src = HAND_POSES[name];
-    if(!src){ els[0].classList.remove("on"); els[1].classList.remove("on"); return; }
-    var incoming = (els[0].classList.contains("on") && els[0].src.slice(-src.length) !== src) ? els[1] : els[0];
-    var outgoing = (incoming === els[0]) ? els[1] : els[0];
+  function poseEls(){
+    return [document.getElementById("poseA"), document.getElementById("poseB")];
+  }
+  function crossfade(pair, src){
+    if(!pair[0] || !src) return;
+    var incoming = pair[0].classList.contains("on") ? pair[1] : pair[0];
+    var outgoing = (incoming === pair[0]) ? pair[1] : pair[0];
     if(incoming.getAttribute("src") === src && incoming.classList.contains("on")) return;
     incoming.setAttribute("src", src);
     incoming.classList.add("on");
     outgoing.classList.remove("on");
-    handFront = incoming;
+  }
+  var handTimer = null, handIdx = 0, handNow = "";
+  var HAND_FOR = {
+    idle: ["hand-neutral", "hand-welcome"],
+    neutral: ["hand-neutral", "hand-welcome"],
+    listening: ["hand-neutral", "hand-thinking"],
+    asking: ["hand-thinking", "hand-neutral"],
+    thinking: ["hand-thinking", "hand-neutral"],
+    speaking: ["hand-explaining", "hand-pointing"],
+    happy: ["hand-happy", "hand-welcome"],
+    correct: ["hand-correcting", "hand-explaining"]
+  };
+  function setHandPose(name){
+    var h = HAND_POSES[name];
+    if(!h){ handEls().forEach(function(e){ if(e) e.classList.remove("on"); }); poseEls().forEach(function(e){ if(e) e.classList.remove("on"); }); handNow = ""; return; }
+    if(typeof h === "string"){ crossfade(handEls(), h); handNow = name; return; }
+    crossfade(handEls(), h.top);
+    crossfade(poseEls(), h.low);
+    handNow = name;
+  }
+  function handForMode(){
+    var list = HAND_FOR[faceMode] || HAND_FOR.idle;
+    handIdx = (handIdx + 1) % list.length;
+    setHandPose(list[handIdx]);
+    clearTimeout(handTimer);
+    handTimer = setTimeout(handForMode, 2400 + Math.random() * 1600);
+  }
+  function startHands(){
+    if(!Object.keys(HAND_POSES).length) return;
+    clearTimeout(handTimer);
+    handIdx = 0;
+    setHandPose((HAND_FOR[faceMode] || HAND_FOR.idle)[0]);
+    handTimer = setTimeout(handForMode, 2400 + Math.random() * 1600);
   }
   function preloadStage(){
     var urls = [];
@@ -1114,6 +1163,18 @@ var FACES = window.NOOR_FACES || {};
       });
     });
   }
+  var STAGE_STATE = {expr: "neutral", mouth: "closed", blink: false};
+  var artOn = false;
+  function stageStateName(){ return STAGE_STATE.blink ? "blink" : STAGE_STATE.mouth; }
+  function stageHeadSrc(){
+    var h = STAGE.heads && STAGE.heads[STAGE_STATE.expr];
+    return h ? h[stageStateName()] : null;
+  }
+  function stageApply(){
+    if(!artOn) return;
+    var src = stageHeadSrc();
+    if(src) swapBase(src);
+  }
   window.NoorStage = {
     art: STAGE,
     apply: function(){
@@ -1124,6 +1185,14 @@ var FACES = window.NOOR_FACES || {};
         head.style.setProperty("--head-o", "50% 78%");
         head.style.transformOrigin = "50% 78%";
       }
+      artOn = true;
+      if(faceMouth) faceMouth.style.visibility = "hidden";
+      if(faceBlink) faceBlink.style.visibility = "hidden";
+      STAGE_STATE.expr = expression || "neutral";
+      STAGE_STATE.mouth = "closed";
+      STAGE_STATE.blink = false;
+      stageApply();
+      startHands();
       return preloadStage();
     },
     setHand: setHandPose,
@@ -1180,6 +1249,17 @@ var FACES = window.NOOR_FACES || {};
   function setExpression(name){
     if(!FACES[name] && FACE_SRC[name]){ loadFace(name, function(){ setExpression(name); }); return; }
     expression = FACES[name] ? name : "neutral";
+    var ART_ALIAS = {asking: "listening", encouraging: "happy"};
+    var artExpr = STAGE.heads[expression] ? expression : (ART_ALIAS[expression] || expression);
+    if(artOn && STAGE.heads[artExpr]){
+      STAGE_STATE.expr = artExpr; STAGE_STATE.mouth = "closed"; STAGE_STATE.blink = false;
+      stageApply();
+      mouthState = "closed";
+      if(faceMouth) faceMouth.style.visibility = "hidden";
+      if(faceBlink) faceBlink.style.visibility = "hidden";
+      setHandPose((HAND_FOR[faceMode] || HAND_FOR.idle)[0]);
+      return;
+    }
     var f = faceSet(expression);
     swapBase(f.closed);
     place(faceMouth, f.mouth || MOUTH_RECT);
@@ -1190,6 +1270,11 @@ var FACES = window.NOOR_FACES || {};
   }
   function setMouth(state){
     mouthState = state;
+    if(artOn){
+      STAGE_STATE.mouth = state;
+      stageApply();
+      return;
+    }
     var f = faceSet(expression);
     if(state === "closed" || !f[state]){ faceMouth.style.visibility = "hidden"; return; }
     faceMouth.src = f[state];
@@ -1206,6 +1291,11 @@ var FACES = window.NOOR_FACES || {};
     }, 90 + Math.floor(Math.random() * 30));
   }
   function blinkOnce(){
+    if(artOn){
+      STAGE_STATE.blink = true; stageApply();
+      setTimeout(function(){ STAGE_STATE.blink = false; stageApply(); }, 110);
+      return;
+    }
     var f = faceSet(expression);
     if(!f.blink || faceBlink.style.visibility === "visible") return;
     faceBlink.src = f.blink;
@@ -1406,7 +1496,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v52";
+  var BUILD = "v56";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
@@ -2499,6 +2589,7 @@ var FACES = window.NOOR_FACES || {};
   renderAll();
   route();
   scheduleBlink();
+  if(window.AVATAR_ART && window.NoorStage){ window.NoorStage.apply(); }
 
   if("serviceWorker" in navigator){
     window.addEventListener("load", function(){
@@ -2510,4 +2601,4 @@ var FACES = window.NOOR_FACES || {};
 })();
 </script>
 </body>
-                      </html>
+               </html>
