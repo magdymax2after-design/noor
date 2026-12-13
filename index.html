@@ -434,17 +434,10 @@ nav a.active svg{color:var(--red)}
 
     <div class="card" id="noSrCard" style="display:none">
       <div class="note" id="noSrMsg"></div>
-      <a class="btn" href="https://t.me/instinct_telegram_bot" target="_blank" rel="noopener">افتح شات نور على تليجرام</a>
+      <a class="btn" href="#about">شات نور على تليجرام موجود في «عن نور»</a>
     </div>
 
     <div id="sayPane">
-      <div class="card">
-        <div class="k" style="font-size:12px;color:var(--muted)">الجملة المطلوبة</div>
-        <div class="chips" id="sayChips"></div>
-        <div class="sentence-ar" id="sayTargetAr">—</div>
-        <button class="btn ghost" id="sayHear" type="button">اسمع نور بتقولها</button>
-      </div>
-
       <div class="micwrap" id="sayWrap">
         <button class="micbig" id="sayMic" type="button" aria-label="ابدأ الكلام"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15.5a3.5 3.5 0 003.5-3.5V6a3.5 3.5 0 10-7 0v6a3.5 3.5 0 003.5 3.5z"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18.5V22"/></svg></button>
       </div>
@@ -453,6 +446,13 @@ nav a.active svg{color:var(--red)}
       <div class="stopbar" id="sayStopBar" style="display:none">
         <button class="btn ghost" id="sayStop" type="button">إيقاف التسجيل</button>
       </div>
+      <div class="card">
+        <div class="k" style="font-size:12px;color:var(--muted)">الجملة المطلوبة</div>
+        <div class="chips" id="sayChips"></div>
+        <div class="sentence-ar" id="sayTargetAr">—</div>
+        <button class="btn ghost" id="sayHear" type="button">اسمع نور بتقولها</button>
+      </div>
+
       <p class="srnote">التعرّف على الكلام بيستخدم خدمة الصوت في المتصفح، وممكن يبعت الصوت لخدمة التعرّف. <a href="https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition" target="_blank" rel="noopener">التفاصيل</a></p>
       <div class="card typebox">
         <div class="k" style="font-size:12px;color:var(--muted)">لو المايك مش شغال أو مش مسموح، اكتب هنا</div>
@@ -589,6 +589,8 @@ nav a.active svg{color:var(--red)}
     </div>
 
     <p class="hint">نور مساعدة للتعلم والتمرين. مش بديل عن مدرس بشري، ومفيش وعود بحفظ الإنجليزي في مدة معينة.</p>
+
+    <p class="hint">للمحادثة المفتوحة مع نور: <a href="https://t.me/instinct_telegram_bot" target="_blank" rel="noopener">شات نور على تليجرام</a></p>
   </section>
 
 </main>
@@ -1191,7 +1193,7 @@ var FACES = window.NOOR_FACES || {};
     var card = $("noSrCard");
     if(card) card.style.display = "block";
     var msg = $("noSrMsg");
-    if(msg) msg.textContent = "المتصفح ده مش بيدعم التعرف على الكلام. على آيفون استخدم كروم أو سفاري الحديث، أو افتح شات نور على تليجرام من الزرار اللي تحت.";
+    if(msg) msg.textContent = "المتصفح ده مش بيدعم التعرف على الكلام. جرّب كروم على أندرويد، أو استخدم خانة الكتابة تحت. للمحادثة المفتوحة مع نور: شات تليجرام في شاشة «عن نور».";
     var a = $("sayMic"), b = $("freeMic");
     if(a) a.disabled = true;
     if(b) b.disabled = true;
