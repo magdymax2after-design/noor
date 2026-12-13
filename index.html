@@ -1,6 +1,7 @@
 <!doctype html>
 
 
+
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -500,7 +501,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v102</div>
+  <div class="buildtag" id="buildTag">v103</div>
 </header>
 
 <main>
@@ -837,6 +838,7 @@ nav a.active svg{color:var(--red)}
     <div class="card aicard">
       <div class="k" style="font-weight:800">صوت نور</div>
       <p class="hint">دوس «اسمع» على كل صوت، وبعدين اختار اللي يعجبك. كل صوت بيتجرب مرة واحدة وبيتخزن على جهازك.</p>
+      <button class="btn ghost" id="ttsTest" type="button" style="margin:6px 0">جرّب صوت العقل</button>
       <div id="voiceList"></div>
       <div class="aistatus off" id="voiceCap">…</div>
     </div>
@@ -1342,6 +1344,26 @@ var FACES = window.NOOR_FACES || {};
     };
     setTimeout(function(){ if(window.__noorKeyBanner) window.__noorKeyBanner(); }, 400);
   })();
+  var _ttsTest = document.getElementById("ttsTest");
+  if(_ttsTest) _ttsTest.addEventListener("click", function(){
+    var info = document.getElementById("ttsInfo");
+    if(!AI.key){ if(info){ info.textContent = "محتاج مفتاح الأول — سجّل المفتاح فوق"; info.className = "aistatus off"; } return; }
+    primeAudio();
+    if(info){ info.textContent = "بجرب صوت العقل (" + (AI.voice || "Leda") + ")…"; info.className = "aistatus on"; }
+    ttsSay(TTS_SENTENCE, AI.voice || "Leda", function(err, url){
+      if(err || !url){
+        TTS_LAST = String(err || "no url");
+        diagLog("tts test failed: " + TTS_LAST + " :: " + (AI_LAST_ERR || ""));
+        if(info){ info.textContent = "صوت العقل مش راضي: " + TTS_LAST; info.className = "aistatus off"; }
+        voiceStatus();
+        return;
+      }
+      TTS_LAST = "";
+      VOICE_PATH = "gemini"; voiceStatus();
+      if(info){ info.textContent = "صوت العقل شغال · " + (AI.voice || "Leda"); info.className = "aistatus on"; }
+      playUrl(url, null);
+    });
+  });
   var _aiSave = document.getElementById("aiSave");
   if(_aiSave) _aiSave.addEventListener("click", function(){
     var el = document.getElementById("aiKeyInput");
@@ -2000,7 +2022,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v102";
+  var BUILD = "v103";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
@@ -2014,6 +2036,7 @@ var FACES = window.NOOR_FACES || {};
     var ua = navigator.userAgent || "";
     var lines = [
       "build: " + BUILD,
+      "tts last: " + (TTS_LAST || "-"),
       "SpeechRecognition: " + (window.SpeechRecognition ? "yes" : "no"),
       "webkitSpeechRecognition: " + (window.webkitSpeechRecognition ? "yes" : "no"),
       "secure context: " + (window.isSecureContext ? "yes" : "no"),
@@ -2975,9 +2998,13 @@ var FACES = window.NOOR_FACES || {};
             if(res.status === 429){ cb("quota"); return; }
             if(res.status === 403 || res.status === 401 || isKeyProblem(d)){ AI_LAST_ERR = d.message || AI_LAST_ERR; cb("bad key"); return; }
             if(res.status !== 200){
-              lastErr = "http " + res.status + " (" + m + ")" + (d.message ? ": " + String(d.message).slice(0, 90) : "");
+              diagLog("tts try " + m + " -> " + res.status + " " + String(d.message || "").slice(0, 120));
+              var code = res.status;
+              lastErr = (code === 403 || code === 401) ? ("صوت العقل مش مسموح على مفتاحك · http " + code)
+                      : (code === 429) ? "صوت العقل: الحد اليومي · http 429"
+                      : (code === 404) ? ("صوت العقل: الموديل مش موجود · http 404 (" + m + ")")
+                      : ("صوت العقل · http " + code + " (" + m + ")" + (d.message ? ": " + String(d.message).slice(0, 80) : ""));
               AI_LAST_ERR = d.message || AI_LAST_ERR;
-              diagLog("tts http " + res.status + " model=" + m + " msg=" + String(d.message || "").slice(0, 160));
               if(qi + 1 < q.length){ qi++; attempt(); return; }
               cb(lastErr); return;
             }
@@ -3659,7 +3686,8 @@ var COURSE = [
                 var vmsg = (err === "quota") ? "حد جوجل الصوتي خلص النهاردة — هكلمك بصوت الجهاز"
                          : (err === "bad key") ? "مفتاح جوجل مرفوض — هكلمك بصوت الجهاز"
                          : "جوجل مش راضي يطلع الصوت — هجرب صوت من النت";
-                toast(vmsg); voiceNote(vmsg);
+                var vmsg2 = vmsg + (TTS_LAST ? " — " + TTS_LAST : "");
+                toast(vmsg2); voiceNote(vmsg2);
                 speakLocal(repV, doneAll);
                 return;
               }
@@ -3756,7 +3784,8 @@ var COURSE = [
               var vmsg = (err === "quota") ? "حد جوجل الصوتي خلص النهاردة — هجرب صوت من النت"
                        : (err === "bad key") ? "مفتاح جوجل مرفوض — هكلمك بصوت الجهاز"
                        : "جوجل مش راضي يطلع الصوت — هجرب صوت من النت";
-              toast(vmsg); voiceNote(vmsg);
+              var vmsg2 = vmsg + (TTS_LAST ? " — " + TTS_LAST : "");
+              toast(vmsg2); voiceNote(vmsg2);
               speakBoth(en, ar, spoken);
               return;
             }
