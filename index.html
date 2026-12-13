@@ -525,6 +525,121 @@ nav a.active svg{color:var(--red)}
   opacity:0;pointer-events:none;transition:all .25s ease;z-index:50;white-space:nowrap;
 }
 .toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ================= v140: the portrait fills the phone screen (Praktika-style) ================= */
+#sc-home.active{
+  margin:0 -14px -6px;                 /* edge to edge: no white card, no frame, no gutter */
+  height:calc(100dvh - var(--topbar-h, 57px));
+  display:flex;flex-direction:column;
+  overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;
+}
+#sc-home .hero{
+  position:relative;flex:0 0 auto;height:100%;min-height:0;
+  border-radius:0;box-shadow:none;overflow:hidden;background:#8C8C8C;
+}
+#sc-home .hero .face{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto}
+/* the art is one square bust: keep the stage square so the mouth and blink patches stay glued to the face,
+   and let the hero crop the sides instead of squeezing the face */
+#sc-home .hero .stage{
+  position:absolute;top:0;bottom:0;left:50%;right:auto;height:100%;
+  width:var(--stage-w, 100%);transform:translateX(-50%);
+}
+#sc-home .hero .stage .lyr{object-fit:cover;object-position:top center}
+
+/* the level / XP / streak chips float on the portrait */
+#sc-home .hero .stats{position:absolute;top:10px;left:10px;z-index:6;display:flex;gap:6px;margin:0;grid-template-columns:none}
+#sc-home .hero .stats .stat{
+  background:rgba(255,255,255,.88);border:0;border-radius:999px;padding:4px 10px;
+  display:flex;align-items:center;gap:5px;box-shadow:0 4px 14px rgba(0,0,0,.16);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+}
+#sc-home .hero .stats .stat .k{font-size:10px;margin:0}
+#sc-home .hero .stats .stat .v{font-size:12.5px;line-height:1.2}
+#sc-home .hero .stats .stat svg{width:11px;height:11px}
+
+/* the bubbles sit on the portrait, not under it */
+#sc-home .hero #chatLog{
+  position:absolute;left:10px;right:10px;top:34%;z-index:6;
+  bottom:calc(var(--nav-h, 64px) + 182px);
+  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 14px);
+  mask-image:linear-gradient(180deg,transparent 0,#000 14px);
+  margin:0;padding:0 2px;min-height:0;max-height:none;
+  display:flex;flex-direction:column;gap:8px;
+  overflow-y:auto;-webkit-overflow-scrolling:touch;scroll-behavior:smooth;
+}
+#sc-home .hero #chatLog > :first-child{margin-top:auto}
+#sc-home .hero .msg{
+  max-width:88%;border:0;border-radius:16px;font-size:13px;padding:8px 10px;
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  box-shadow:0 8px 22px rgba(0,0,0,.18);
+}
+#sc-home .hero .msg .en{font-size:13.5px}
+#sc-home .hero .msg .ar{font-size:11.5px}
+#sc-home .hero .msg.me{background:rgba(255,255,255,.94);color:#7a1e16}
+#sc-home .hero .msg.noor{background:rgba(255,255,255,.88);color:#2f2320}
+#sc-home .hero #chatLog .chatempty{
+  margin:auto;max-width:92%;color:#fff;font-size:12.5px;line-height:1.5;text-align:center;
+  background:rgba(0,0,0,.42);border-radius:18px;padding:8px 14px;
+}
+
+/* language / stop pills and the white mic float over the portrait */
+#sc-home .hero .convobar{
+  position:absolute;left:0;right:0;bottom:calc(var(--nav-h, 64px) + 158px);
+  z-index:7;margin:0;justify-content:center;flex-wrap:wrap;gap:6px;padding:0 10px;
+}
+#sc-home .hero .convostop,#sc-home .hero .langtoggle{
+  background:rgba(255,255,255,.94);border:0;border-radius:999px;padding:5px 12px;
+  font-size:12px;font-weight:700;color:var(--red-d);box-shadow:0 4px 14px rgba(0,0,0,.16);
+}
+#sc-home .hero .talk{bottom:calc(var(--nav-h, 64px) + 12px);z-index:7;gap:10px}
+#sc-home .hero .talk .mic{
+  order:3;width:88px;height:88px;background:#fff;color:var(--red);
+  box-shadow:0 14px 34px rgba(0,0,0,.32), inset 0 -2px 0 rgba(0,0,0,.06);
+}
+#sc-home .hero .talk .mic svg{width:38px;height:38px}
+#sc-home .hero .talk .mic::after{border-color:rgba(255,255,255,.55)}
+#sc-home .hero .talk .mic .lvl{left:20px;right:20px;bottom:13px;background:rgba(190,58,46,.14)}
+#sc-home .hero .talk .mic .lvl i{background:var(--red)}
+#sc-home .hero .talk .mic.hot{box-shadow:0 14px 34px rgba(190,58,46,.5), inset 0 -2px 0 rgba(0,0,0,.06)}
+#sc-home .hero .talk .recbar{order:2}
+#sc-home .hero .talk .talk-label{order:2;margin:0;background:rgba(0,0,0,.45)}
+#sc-home .hero .talk .talk-sub{display:none}
+#sc-home .hero .langseg{
+  display:inline-flex;align-items:center;background:rgba(255,255,255,.94);border-radius:999px;
+  padding:3px;gap:2px;box-shadow:0 4px 14px rgba(0,0,0,.16);
+}
+#sc-home .hero .langseg button{
+  border:0;background:transparent;color:var(--red-d);font-size:12px;font-weight:800;
+  padding:4px 10px;border-radius:999px;cursor:pointer;font-family:inherit;
+}
+#sc-home .hero .langseg button.on{background:var(--red);color:#fff}
+body.on-home{padding-bottom:0}
+/* v140: she is never completely still — a slow whole-portrait idle, and the hair on its own beat */
+@keyframes noorIdle{
+  0%{transform:scale(1) translateY(0) rotate(0deg)}
+  100%{transform:scale(1.012) translateY(-3px) rotate(.5deg)}
+}
+@keyframes hairSway{
+  0%{transform:scale(1) translateX(0) rotate(-.8deg)}
+  100%{transform:scale(1.02) translateX(2px) rotate(.9deg)}
+}
+#sc-home .hero .face{
+  animation:noorIdle 6s ease-in-out infinite alternate;
+  will-change:transform;transform:translateZ(0);
+}
+#sc-home .hero .face .hair{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;
+  z-index:3;opacity:.92;
+  -webkit-mask-image:radial-gradient(ellipse 46% 44% at 50% 36%, transparent 52%, #000 86%);
+  mask-image:radial-gradient(ellipse 46% 44% at 50% 36%, transparent 52%, #000 86%);
+  animation:hairSway 7.5s ease-in-out infinite alternate;
+  will-change:transform;transform:translateZ(0);
+}
+.calm #sc-home .hero .face,.calm #sc-home .hero .face .hair{animation:none}
+@media (prefers-reduced-motion:reduce){
+  #sc-home .hero .face,#sc-home .hero .face .hair{animation:none}
+}
+
 </style>
 <script>window.addEventListener("error",function(e){try{var d=document.createElement("div");d.style.cssText="position:fixed;left:0;right:0;top:0;z-index:2147483647;background:#BE3A2E;color:#fff;font:700 12px system-ui;padding:8px 10px;direction:rtl";d.textContent="خطأ في التطبيق: "+(e.message||"");document.body.appendChild(d);}catch(x){}});</script>
 </head>
@@ -538,28 +653,13 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v138</div>
+  <div class="buildtag" id="buildTag">v140</div>
 </header>
 
 <main>
 
   <!-- ================= HOME ================= -->
   <section class="screen" data-screen="home" id="sc-home">
-    <div class="stats">
-      <div class="stat">
-        <div class="k">مستواك</div>
-        <div class="v red" id="sLevel">A1</div>
-      </div>
-      <div class="stat">
-        <div class="k"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3l2.4 5.6 6 .5-4.6 4 1.4 5.9L12 16l-5.2 3 1.4-5.9-4.6-4 6-.5z"/></svg>XP</div>
-        <div class="v" id="sXp">0</div>
-      </div>
-      <div class="stat">
-        <div class="k"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3c1.5 3.5 4.5 5 4.5 9a4.5 4.5 0 11-9 0c0-1.6.6-2.7 1.4-3.8.6 1.2 1.4 1.8 2.1 1.8.9 0 1.5-.7 1.5-1.9 0-1.7-.9-3.3-.5-5.1z"/></svg>ستريك</div>
-        <div class="v" id="sStreak">0</div>
-      </div>
-    </div>
-
     <div class="hero">
       <div class="face" id="face">
         <div class="stage" id="stage">
@@ -569,6 +669,7 @@ nav a.active svg{color:var(--red)}
           <div class="lyr head" id="stageHead">
             <img class="base" id="faceBase" src="" alt="نور، مدرّسة الإنجليزي">
             <img class="base" id="faceBase2" src="" alt="" aria-hidden="true" style="opacity:0">
+            <img class="hair" id="faceHair" alt="" aria-hidden="true">
             <img class="patch" id="faceMouth" alt="" aria-hidden="true" style="visibility:hidden">
             <img class="patch" id="faceBlink" alt="" aria-hidden="true" style="visibility:hidden">
           </div>
@@ -578,7 +679,31 @@ nav a.active svg{color:var(--red)}
       </div>
       <div class="badge"><i></i> جاهزة تسمعك</div>
       <div class="fade"></div>
+      <div class="stats">
+        <div class="stat">
+        <div class="k">مستواك</div>
+        <div class="v red" id="sLevel">A1</div>
+      </div>
+        <div class="stat">
+        <div class="k"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3l2.4 5.6 6 .5-4.6 4 1.4 5.9L12 16l-5.2 3 1.4-5.9-4.6-4 6-.5z"/></svg>XP</div>
+        <div class="v" id="sXp">0</div>
+      </div>
+        <div class="stat">
+        <div class="k"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3c1.5 3.5 4.5 5 4.5 9a4.5 4.5 0 11-9 0c0-1.6.6-2.7 1.4-3.8.6 1.2 1.4 1.8 2.1 1.8.9 0 1.5-.7 1.5-1.9 0-1.7-.9-3.3-.5-5.1z"/></svg>ستريك</div>
+        <div class="v" id="sStreak">0</div>
+      </div>
+    </div>
+
+      <div class="chatlog" id="chatLog"></div>
       <div class="plate"><b>نور</b><span>مدرّسة إنجليزي بتفهم مصري</span></div>
+    <div class="convobar">
+      <div class="langseg" id="langSeg" role="group" aria-label="اللغة">
+        <button type="button" data-lang="ar">عربي</button>
+        <button type="button" data-lang="en">إنجليزي</button>
+        <button type="button" data-lang="auto">أوتو</button>
+      </div>
+      <button class="convostop" id="convoStop" type="button" style="display:none">إيقاف المحادثة</button>
+    </div>
     <div class="talk" id="heroTalk">
       <button class="mic" id="homeMic" type="button" aria-label="اتكلم مع نور">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
@@ -587,7 +712,6 @@ nav a.active svg{color:var(--red)}
         </svg>
         <span class="lvl" aria-hidden="true"><i id="micLvlFill"></i></span>
       </button>
-      <button class="langtoggle" id="langToggle" type="button" aria-label="لغة الكلام">أوتو</button>
       <div class="recbar" id="recBar" aria-live="polite">
         <span class="dot" aria-hidden="true"></span>
         <span class="t" id="recTime">0:00</span>
@@ -597,15 +721,10 @@ nav a.active svg{color:var(--red)}
       <div class="talk-sub" id="homeHint">دوسة تسجل فويس نوت، ونور ترد في الشات اللي فوق.</div>
     </div>    </div>
 
-    <div class="convobar">
-      <button class="convostop" id="convoStop" type="button" style="display:none">إيقاف المحادثة</button>
-      <button class="convostop langbtn" id="langBtn" type="button" title="لغة التعرّف">إنجليزي</button>
-    </div>
 
     <div class="voicenow" id="voiceNow">بتتكلم بصوت: …</div>
     <div class="voicenow err" id="chatErr" style="display:none"></div>
     <div id="homeChat" class="homeshat">
-      <div class="chatlog" id="chatLog"></div>
 
       <div id="homeTypeBox" style="display:none">
         <div class="card typebox">
@@ -831,7 +950,6 @@ nav a.active svg{color:var(--red)}
 
   <!-- ================= ABOUT ================= -->
   <section class="screen" data-screen="about" id="sc-about">
-    <div id="aiNoKeyBanner" class="keybanner">مفيش مفتاح — نور هترد من غير عقل. الصق المفتاح هنا</div>
     <button class="btn" id="voicesJump" type="button" style="width:100%;margin:0 0 12px">🎧 جرّب الأصوات</button>
     <div class="about-head">
       <img data-face="1" alt="نور">
@@ -857,8 +975,8 @@ nav a.active svg{color:var(--red)}
 
     <p class="hint">نور مساعدة للتعلم والتمرين. مش بديل عن مدرس بشري، ومفيش وعود بحفظ الإنجليزي في مدة معينة.</p>
 
-    <div class="card aicard">
-      <div class="k" style="font-weight:800">مفتاح نور الذكي (Gemini)</div>
+    <details class="card aicard">
+      <summary class="k" style="font-weight:800;cursor:pointer">إعدادات متقدمة — مفتاح جوجل (اختياري)</summary>
       <p class="hint">المفتاح بيتخزن على جهازك بس — مش بيتبعت لأي حد غير جوجل، ومش موجود في كود الموقع.</p>
       <input class="aiinput" id="aiKeyInput" type="text" dir="ltr" placeholder="الصق مفتاح جوجل هنا" autocomplete="off" spellcheck="false">
       <div class="airow">
@@ -869,9 +987,9 @@ nav a.active svg{color:var(--red)}
         <button class="btn" id="aiSave" type="button">احفظ المفتاح</button>
         <button class="btn ghost" id="aiClear" type="button">امسح المفتاح</button>
       </div>
-      <div class="aistatus off" id="aiStatus">مفيش مفتاح — نور بترد من البنك الجاهز.</div>
+      <div class="aistatus off" id="aiStatus"></div>
       <div class="aistatus off" id="ttsInfo">أصوات الجهاز: …</div>
-    </div>
+    </details>
 
     <div class="card aicard">
       <div class="k" style="font-weight:800">صوت نور</div>
@@ -1252,10 +1370,6 @@ var FACES = window.NOOR_FACES || {};
       }},
       {id: "edge", name: "سلمى (مصرية)", run: function(t, cb){
         salmaSay(t, function(err, url){ if(url) playUrl(url, null); cb(err); });
-      }},
-      {id: "gemini", name: "جوجل (دافي)", run: function(t, cb){
-        if(!AI.key){ cb("محتاج مفتاح"); return; }
-        ttsSay(t, AI.voice || "Callirrhoe", function(err, url){ if(url) playUrl(url, null); cb(err); });
       }}
     ];
     SOURCES.forEach(function(src){
@@ -1292,56 +1406,8 @@ var FACES = window.NOOR_FACES || {};
       row.appendChild(nm); row.appendChild(b); row.appendChild(sel); row.appendChild(st);
       box.appendChild(row);
     });
-    var gh = document.createElement("div");
-    gh.className = "vgroup";
-    gh.textContent = AI.key ? "أصوات جوجل" : "أصوات جوجل — محتاجة مفتاح";
-    box.appendChild(gh);
-    VOICES.forEach(function(v){
-      var row = document.createElement("div");
-      row.className = "vrow" + (AI.voice === v.id ? " sel" : "");
-      var nm = document.createElement("div");
-      nm.className = "vname";
-      nm.textContent = v.id;
-      var sm = document.createElement("small");
-      sm.textContent = v.label + (AI.voice === v.id ? " · مختار" : "");
-      nm.appendChild(sm);
-      var bPlay = document.createElement("button");
-      bPlay.type = "button"; bPlay.textContent = "اسمع";
-      if(!AI.key){ bPlay.disabled = true; bPlay.style.opacity = ".45"; }
-      bPlay.addEventListener("click", function(){
-        bPlay.textContent = "…";
-        var st = document.createElement("small");
-        st.style.cssText = "display:block;margin-top:4px;font-size:11px;font-weight:700;color:#8E2419;line-height:1.5";
-        row.appendChild(st);
-        primeAudio();
-        st.textContent = "بجرب صوت العقل…"; st.style.color = "#7D6A62";
-        ttsSay(TTS_SENTENCE, v.id, function(err, url){
-          bPlay.textContent = "اسمع";
-          if(err || !url){
-            TTS_LAST = String(err || "no url");
-            st.style.color = "#8E2419";
-            st.textContent = "مش شغالة — مش متاحة دلوقتي";
-            diagLog("tts listen failed: " + TTS_LAST + " :: " + (AI_LAST_ERR || ""));
-            voiceStatus();
-            return;
-          }
-          TTS_LAST = "";
-          VOICE_PATH = "gemini"; voiceStatus();
-          st.style.color = "#1f6b33";
-          st.textContent = "صوت العقل شغال · " + v.id;
-          playUrl(url, null);
-        });
-      });
-      var bSel = document.createElement("button");
-      bSel.type = "button"; bSel.textContent = AI.voice === v.id ? "مختار" : "اختار";
-      if(!AI.key){ bSel.disabled = true; bSel.style.opacity = ".45"; bSel.textContent = "محتاج مفتاح"; }
-      bSel.addEventListener("click", function(){
-        aiMerge({voice: v.id});
-        toast("صوت نور بقى " + v.id);
-      });
-      row.appendChild(nm); row.appendChild(bPlay); row.appendChild(bSel);
-      box.appendChild(row);
-    });
+    /* v139: the Google client-key voice list is gone. Callirrhoe is the first server row above,
+       and the other names (Leda and friends) only confused him. */
 
     /* v139: the phone's own voices sit at the very end, under a small heading, marked as not recommended */
     var dh = document.createElement("div");
@@ -1464,21 +1530,30 @@ var FACES = window.NOOR_FACES || {};
     };
     setTimeout(function(){ if(window.__noorKeyBanner) window.__noorKeyBanner(); }, 400);
   })();
+  /* v140: ONE language choice. the same pick drives the mic, the brain and the voice. */
+  var LANG_CHOICE = "auto";   /* ar | en | auto */
   (function(){
-    var b = document.getElementById("langToggle");
-    function paint(){
-      if(!b) return;
-      b.textContent = "اللغة: " + (FORCE_LANG === "ar" ? "عربي ✓" : (FORCE_LANG === "en" ? "English ✓" : "أوتو"));
-      b.className = "langtoggle" + (FORCE_LANG ? " on" : "");
-    }
     try{ FORCE_LANG = localStorage.getItem("noor.lang.v1") || ""; }catch(e){}
-    if(b) b.addEventListener("click", function(){
-      FORCE_LANG = FORCE_LANG === "" ? "ar" : (FORCE_LANG === "ar" ? "en" : "");
+    LANG_CHOICE = (FORCE_LANG === "ar") ? "ar" : (FORCE_LANG === "en" ? "en" : "auto");
+    function paint(){
+      var seg = document.getElementById("langSeg");
+      if(!seg) return;
+      Array.prototype.forEach.call(seg.querySelectorAll("button"), function(b){
+        b.classList.toggle("on", b.getAttribute("data-lang") === LANG_CHOICE);
+      });
+    }
+    var seg = document.getElementById("langSeg");
+    if(seg) seg.addEventListener("click", function(ev){
+      var b = ev.target && ev.target.closest ? ev.target.closest("button[data-lang]") : null;
+      if(!b) return;
+      LANG_CHOICE = b.getAttribute("data-lang");
+      FORCE_LANG = (LANG_CHOICE === "ar") ? "ar" : (LANG_CHOICE === "en" ? "en" : "");
+      recLang = (LANG_CHOICE === "en") ? "en-US" : "ar-EG";
       try{ localStorage.setItem("noor.lang.v1", FORCE_LANG); }catch(e){}
       paint();
-      toast(FORCE_LANG === "ar" ? "هرد عليك بالمصري وأسمعك بالمصري"
-          : FORCE_LANG === "en" ? "I will answer and speak in English"
-          : "هحدد اللغة من كلامك");
+      toast(LANG_CHOICE === "ar" ? "هسمعك وأرد بالمصري"
+          : LANG_CHOICE === "en" ? "I will listen and answer in English"
+          : "اللغة أوتو — هحددها من كلامك");
     });
     paint();
   })();
@@ -1536,7 +1611,7 @@ var FACES = window.NOOR_FACES || {};
   }
 
   /* ---------- face: expression x mouth state ---------- */
-  var faceBase = $("faceBase"), faceMouth = $("faceMouth"), faceBlink = $("faceBlink");
+  var faceBase = $("faceBase"), faceMouth = $("faceMouth"), faceBlink = $("faceBlink"), faceHair = $("faceHair");
   var expression = "neutral", mouthState = "closed";
   var mouthTimer = null, blinkTimer = null, talking = false, mouthStep = 0;
   var MOUTH_RECT = {l:"44.3548%", t:"34.7222%", w:"20.1613%", h:"18.5185%"};
@@ -1555,6 +1630,7 @@ var FACES = window.NOOR_FACES || {};
   var faceBase2 = $("faceBase2"), baseFront = null;
 
   function swapBase(src){
+    if(faceHair) faceHair.src = src;   /* v140: the hair layer is the same frame, moved on its own beat */
     if(!faceBase2){ faceBase.src = src; return; }
     var incoming = (faceBase.style.opacity === "0") ? faceBase : faceBase2;
     var outgoing = (incoming === faceBase) ? faceBase2 : faceBase;
@@ -1946,7 +2022,7 @@ var FACES = window.NOOR_FACES || {};
     });
   }
   function gtCandidates(t, lang){
-    var L = lang || FORCE_LANG || "ar";
+    var L = lang || FORCE_LANG || detectLang(t) || "ar";
     var e = encodeURIComponent(t);
     return [
       "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=" + L + "&q=" + e,
@@ -2207,7 +2283,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v138";
+  var BUILD = "v140";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
@@ -2932,6 +3008,8 @@ var FACES = window.NOOR_FACES || {};
     }
     chatLog.slice(-20).forEach(function(m){ box.appendChild(chatBubble(m)); });
     fitChat();
+    /* v140: on the portrait the newest bubble sits at the bottom of its box */
+    if(box.closest && box.closest(".hero")){ box.scrollTop = box.scrollHeight; return; }
     var last = box.lastElementChild;
     if(last && box.scrollHeight > box.clientHeight){
       var need = last.offsetHeight + 16;
@@ -3022,7 +3100,9 @@ var FACES = window.NOOR_FACES || {};
   function aiPaint(){
     var st = document.getElementById("aiStatus");
     if(!st) return;
-    if(!AI.key){ st.textContent = "مفيش مفتاح — المحادثة محتاجة مفتاح."; st.className = "aistatus off"; if(window.__noorKeyBanner) window.__noorKeyBanner(); return; }
+    /* v139: the chat runs on the worker now, so having no key is normal. say nothing about it. */
+    if(!AI.key){ st.textContent = ""; st.style.display = "none"; st.className = "aistatus off"; return; }
+    st.style.display = "";
     st.textContent = "المفتاح متسجل" + (AI.model ? " · الموديل: " + AI.model : " · لسه بيجيب الموديل");
     st.className = "aistatus on";
     if(window.__noorKeyBanner) window.__noorKeyBanner();
@@ -3961,7 +4041,8 @@ var COURSE = [
   var AUDIO = {};
   var homeSR = null, homeTxt = "", homeBusy = false, srRetries = 0, failStreak = 0;
   var convo = { on: false, auto: false, turnStart: 0, turns: 0 };
-  var recLang = "en-US";
+  /* v140: auto listens in Egyptian Arabic (he is Egyptian); English only when he picks it */
+  var recLang = (LANG_CHOICE === "en") ? "en-US" : "ar-EG";
   var recTimer = null;
 
   function homeState(msg){ var el = document.getElementById("homeState"); if(el) el.textContent = msg; }
@@ -4198,12 +4279,33 @@ var COURSE = [
     var log = document.getElementById("chatLog");
     var nav = document.querySelector("nav");
     if(!log || !nav) return;
+    /* v140: on the home screen the chat is an overlay on the portrait — CSS owns its box */
+    if(log.closest && log.closest(".hero")){ log.style.maxHeight = ""; return; }
     var top = log.getBoundingClientRect().top;
     var navH = nav.getBoundingClientRect().height || 64;
     var avail = window.innerHeight - top - navH - 18;
     log.style.maxHeight = Math.max(140, Math.min(avail, 460)) + "px";
   }
   window.addEventListener("resize", fitChat);
+  /* v140: the portrait is sized against the real header and nav, not a guessed number */
+  function fitHome(){
+    var tb = document.querySelector(".topbar"), nv = document.querySelector("nav"), root = document.documentElement;
+    if(tb) root.style.setProperty("--topbar-h", Math.round(tb.getBoundingClientRect().height) + "px");
+    if(nv) root.style.setProperty("--nav-h", Math.round(nv.getBoundingClientRect().height) + "px");
+    /* the art is square, so the stage is as wide as the portrait is tall: it fills the height and the hero crops the sides */
+    var hero = document.querySelector("#sc-home .hero");
+    if(hero){
+      var hh = hero.getBoundingClientRect().height;
+      if(hh > 0) root.style.setProperty("--stage-w", Math.round(hh) + "px");
+    }
+  }
+  function pinChat(){
+    var cl = document.getElementById("chatLog");
+    if(cl) cl.scrollTop = cl.scrollHeight;
+  }
+  window.addEventListener("resize", fitHome);
+  window.addEventListener("orientationchange", fitHome);
+  window.addEventListener("load", function(){ fitHome(); pinChat(); setTimeout(pinChat, 150); });
 
   function handleChatHeard(txt, voice){
     var clean = String(txt || "").trim();
@@ -4438,6 +4540,7 @@ var COURSE = [
     setTimeout(function(){ try{ renderCourse(); }catch(e){} }, 0);
     var h = (location.hash || "#home").replace("#","");
     if(SCREENS.indexOf(h) === -1) h = "home";
+    document.body.classList.toggle("on-home", h === "home");
     SCREENS.forEach(function(id){
       var el = document.querySelector('.screen[data-screen="' + id + '"]');
       if(el) el.classList.toggle("active", id === h);
@@ -4446,6 +4549,9 @@ var COURSE = [
       a.classList.toggle("active", a.getAttribute("data-nav") === h);
     });
     window.scrollTo(0,0);
+    fitHome();
+    /* the portrait's chat box only has a height once the home screen is on: pin it to the newest bubble */
+    if(h === "home"){ setTimeout(pinChat, 0); setTimeout(pinChat, 200); }
     if(typeof SCREEN_EXPR !== "undefined" && SCREEN_EXPR[h]) setExpression(SCREEN_EXPR[h]);
   }
   window.addEventListener("hashchange", route);
@@ -4482,6 +4588,7 @@ var COURSE = [
   for(var _i=0;_i<_th.length;_i++){ _th[_i].src = FACES.neutral.closed; }
 
   /* ---------- boot ---------- */
+  fitHome();
   renderAll();
   aiLoad();
   voiceStatus();
