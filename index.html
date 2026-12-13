@@ -20,6 +20,7 @@
 
 
 
+
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -522,7 +523,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v121</div>
+  <div class="buildtag" id="buildTag">v122</div>
 </header>
 
 <main>
@@ -861,7 +862,7 @@ nav a.active svg{color:var(--red)}
     <div class="card aicard">
       <div class="k" style="font-weight:800">صوت نور</div>
       <p class="hint">دوس «اسمع» على كل صوت، وبعدين اختار اللي يعجبك. كل صوت بيتجرب مرة واحدة وبيتخزن على جهازك.</p>
-      <button class="btn ghost" id="ttsTest" type="button" style="margin:6px 0">جرّب صوت العقل</button>
+      <button class="btn ghost" id="ttsTest" type="button" style="margin:6px 0">جرّب صوت Leda</button>
       <div id="voiceList"></div>
       <div class="aistatus off" id="voiceCap">…</div>
     </div>
@@ -1153,6 +1154,7 @@ var FACES = window.NOOR_FACES || {};
     return null;
   }
   var VOICE_PATH = ""; /* gemini | net | device | none */
+  var NET_FIRST = false; /* the chosen voice failed: speak from the network instead of the phone */
   var TTS_LAST = "";   /* the exact reason the Gemini voice failed, shown in the label */
   var TTS_QUOTA = false; /* 429 seen: stop asking Google again this session */
   var VOICE_SRC = VOICE_SRC_INIT || "edge"; /* he picked Microsoft; stored in localStorage */
@@ -1193,8 +1195,26 @@ var FACES = window.NOOR_FACES || {};
     if(voiceNoteTimer) clearTimeout(voiceNoteTimer);
     voiceNoteTimer = setTimeout(function(){ el.classList.remove("warn"); voiceStatus(); }, 14000);
   }
+  /* the reason a voice source did not speak, in plain Arabic on the screen */
+  function voiceFailText(id, err){
+    var e = String(err || "").toLowerCase();
+    try{ if(navigator && navigator.onLine === false) return "مش شغالة — محتاج نت"; }catch(x){}
+    if(id === "device") return "مش شغالة — مفيش صوت عربي على الموبايل";
+    if(id === "gemini"){
+      if(e.indexOf("مفتاح") >= 0 || e.indexOf("key") >= 0) return "مش شغالة — محتاجة مفتاح";
+      return "مش شغالة — مش متاحة دلوقتي";
+    }
+    if(id === "net"){
+      if(e.indexOf("blocked") >= 0) return "مش شغالة — دوس على الشاشة الأول";
+      return "مش شغالة — الشبكة رفضت";
+    }
+    if(e.indexOf("timeout") >= 0) return "مش شغالة — مفيش رد من الشبكة";
+    if(e.indexOf("empty") >= 0) return "مش شغالة — مفيش صوت رجع";
+    if(e.indexOf("unsupported") >= 0) return "مش شغالة — المتصفح مش سامح";
+    return "مش شغالة — الشبكة رفضت";
+  }
   function paintVoices(){
-    var box = document.getElementById("voiceList");
+      var box = document.getElementById("voiceList");
     var cap = document.getElementById("voiceCap");
     if(cap && !AI.key){ cap.style.display = "none"; cap.textContent = ""; }
     if(cap && AI.key){
@@ -1242,7 +1262,7 @@ var FACES = window.NOOR_FACES || {};
         primeAudio();
         src.run(TTS_SENTENCE, function(err){
           b.textContent = "اسمع";
-          if(err){ st.style.color = "#8E2419"; st.textContent = "مش شغال دلوقتي"; diagLog("voice source " + src.name + ": " + err); return; }
+          if(err){ st.style.color = "#8E2419"; st.textContent = voiceFailText(src.id, err); diagLog("voice source " + src.name + ": " + err); return; }
           st.style.color = "#1f6b33"; st.textContent = "شغال ✓";
           diagLog("voice source " + src.name + ": ok");
         });
@@ -1289,7 +1309,7 @@ var FACES = window.NOOR_FACES || {};
           if(err || !url){
             TTS_LAST = String(err || "no url");
             st.style.color = "#8E2419";
-            st.textContent = "مش شغال دلوقتي";
+            st.textContent = "مش شغالة — مش متاحة دلوقتي";
             diagLog("tts listen failed: " + TTS_LAST + " :: " + (AI_LAST_ERR || ""));
             voiceStatus();
             return;
@@ -1924,11 +1944,12 @@ var FACES = window.NOOR_FACES || {};
   }
   function gtStop(){ if(gtAudioEl){ try{ gtAudioEl.pause(); }catch(e){} gtAudioEl = null; } }
   function sayArabic(text, onDone, useVoice){
-    /* the phone's own Arabic voice comes first when it exists; the network MP3 is the backup */
+    /* when the chosen voice failed we go straight to the network voice;
+       otherwise the phone's own Arabic voice comes first and the network MP3 is the backup. */
     var devV = useVoice || arVoice || pickArabicVoice();
-    if(devV){ sayArabicDevice(text, onDone, devV); return; }
-    if(GT_STATE === 2){ sayArabicDevice(text, onDone, useVoice); return; }
-    var settled = false;
+    if(!NET_FIRST && devV){ sayArabicDevice(text, onDone, devV); return; }
+    if(GT_STATE === 2){ sayArabicDevice(text, onDone, devV || useVoice); return; }
+      var settled = false;
     function after(){ if(settled) return; settled = true; if(onDone) onDone(); }
     function fallback(){ if(settled) return; settled = true; sayArabicDevice(text, onDone, useVoice); }
     gtSay(text, after, fallback);
@@ -2136,7 +2157,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v121";
+  var BUILD = "v122";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
@@ -3160,20 +3181,23 @@ var FACES = window.NOOR_FACES || {};
   /* the voice he chose speaks. if it is unreachable he still hears a voice, with no message on screen. */
   function ttsChain(text, cb){
     var src = VOICE_SRC;
+    NET_FIRST = false;
     if(src === "edge"){
       edgeTts(text, function(e, u){
-        /* Microsoft first; then the phone's own Arabic voice; then the network voice */
+        /* Microsoft first; if it is unreachable the network voice speaks (his phone has no Arabic voice) */
         if(!e && u){ cb(null, u, "edge"); return; }
         diagLog("edge voice unavailable: " + e);
+        NET_FIRST = true;
         cb(null, null, "device");
       });
       return;
     }
     if(src === "gemini"){
-      if(!AI.key){ cb(null, null, "device"); return; }
+      if(!AI.key){ NET_FIRST = true; cb(null, null, "device"); return; }
       ttsSay(text, AI.voice || "Leda", function(e, u){
         if(!e && u){ cb(null, u, "gemini"); return; }
         diagLog("leda voice unavailable: " + e);
+        NET_FIRST = true;
         cb(null, null, "device");
       });
       return;
