@@ -611,9 +611,14 @@ nav a.active svg{color:var(--red)}
 }
 #sc-home .hero .stage .fig{
   position:absolute;inset:0;
-  transform:translateY(var(--fig-y, 0px)) scale(var(--fig-s, 1.53));
+  /* v146: the body sway lives here, on the whole figure, so the mouth patch can never drift
+     off the lips. --fig-mx/--fig-rot/--fig-ms are written by bodyTick() while she talks. */
+  transform:translateY(var(--fig-y, 0px)) translateX(var(--fig-mx, 0px)) rotate(var(--fig-rot, 0deg)) scale(calc(var(--fig-s, 1.53) * var(--fig-ms, 1)));
   transform-origin:var(--fig-o, 50% 0%);
   will-change:transform;
+}
+@media (prefers-reduced-motion: reduce){
+  #sc-home .hero .stage .fig{--fig-mx:0px !important;--fig-rot:0deg !important;--fig-ms:1 !important}
 }
 #sc-home .hero .face .patch{
   position:absolute;display:block;background-repeat:no-repeat;background-size:600% 300%;
@@ -1102,7 +1107,7 @@ html:has(body.on-home){overflow:hidden}
     </div>
 
     <p class="hint">نور مساعدة للتعلم والتمرين. مش بديل عن مدرس بشري، ومفيش وعود بحفظ الإنجليزي في مدة معينة.</p>
-    <p class="hint" id="buildTag" style="text-align:center;opacity:.75">v145</p>
+    <p class="hint" id="buildTag" style="text-align:center;opacity:.75">v146</p>
 
     <details class="card aicard">
       <summary class="k" style="font-weight:800;cursor:pointer">إعدادات متقدمة — مفتاح جوجل (اختياري)</summary>
@@ -2201,12 +2206,51 @@ var FACES = window.NOOR_FACES || {};
       try{ analyser.getByteTimeDomainData(data); }catch(e){ return; }
       var sum = 0;
       for(var i = 0; i < data.length; i++){ var v = (data[i] - 128) / 128; sum += v * v; }
-      mouthFromLevel(Math.sqrt(sum / data.length));
+      var rms = Math.sqrt(sum / data.length);
+      mouthFromLevel(rms);
+      bodyFromLevel(rms);   /* v146: the same level drives the body scale */
     }, 50);
   }
   function stopMouthAnalyser(){
     if(mouthAnalyserTimer){ clearInterval(mouthAnalyserTimer); mouthAnalyserTimer = null; }
   }
+  /* ---------- v146: the body moves with the voice ----------
+     Everything below writes three custom properties on .fig, so the whole figure leans and
+     breathes as one piece and the mouth patch keeps sitting on the lips.
+     sway +-3px and tilt +-0.6deg on a 2.4s loop while she speaks, +-1px when idle,
+     and the scale also follows the real audio level from the same analyser as the mouth. */
+  var figEl = null, bodyLevel = 0, bodyPhase = 0, bodyLast = 0, bodyLevelAt = 0, bodyReduce = false;
+  try{ bodyReduce = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); }catch(e){}
+  function bodyFromLevel(rms){
+    var t = (rms - 0.01) / 0.12;
+    if(t < 0) t = 0;
+    if(t > 1) t = 1;
+    bodyLevel += (t - bodyLevel) * 0.4;
+    bodyLevelAt = Date.now();
+  }
+  function bodyTick(ts){
+    if(!bodyLast) bodyLast = ts;
+    var dt = (ts - bodyLast) / 1000;
+    bodyLast = ts;
+    if(dt > 0.25) dt = 0.25;
+    if(!figEl) figEl = document.getElementById("stageFig");
+    if(figEl && !bodyReduce){
+      var speaking = (faceMode === "speaking");
+      var period = speaking ? 2.4 : 6.0;
+      bodyPhase = (bodyPhase + dt / period) % 1;
+      var w = 2 * Math.PI * bodyPhase;
+      var mx = Math.sin(w) * (speaking ? 3 : 1);
+      var rot = speaking ? Math.sin(w + Math.PI / 4) * 0.6 : 0;
+      if(Date.now() - bodyLevelAt > 200) bodyLevel += (0 - bodyLevel) * 0.15;
+      var breath = 0.5 - 0.5 * Math.cos(w);
+      var ms = speaking ? (1 + 0.015 * breath + 0.02 * bodyLevel) : 1;
+      figEl.style.setProperty("--fig-mx", mx.toFixed(2) + "px");
+      figEl.style.setProperty("--fig-rot", rot.toFixed(2) + "deg");
+      figEl.style.setProperty("--fig-ms", ms.toFixed(4));
+    }
+    requestAnimationFrame(bodyTick);
+  }
+  try{ requestAnimationFrame(bodyTick); }catch(e){}
   function startMouth(){
     if(mouthTimer) return;
     if(mouthAnalyserTimer) return;
@@ -2581,7 +2625,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v145";
+  var BUILD = "v146";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
