@@ -1,8 +1,12 @@
-const CACHE = "noor-v2";
-const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./faces-a.js"];
+const CACHE = "noor-v3";
+const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg"];
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  e.waitUntil(
+    caches.open(CACHE).then((c) =>
+      Promise.all(ASSETS.map((u) => c.add(new Request(u, { cache: "reload" })).catch(() => null)))
+    ).then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener("activate", (e) => {
@@ -13,6 +17,10 @@ self.addEventListener("activate", (e) => {
   );
 });
 
+self.addEventListener("message", (e) => {
+  if (e.data === "skip-waiting") self.skipWaiting();
+});
+
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET") return;
@@ -20,19 +28,22 @@ self.addEventListener("fetch", (e) => {
   if (url.origin !== location.origin) return;
   if (req.mode === "navigate") {
     e.respondWith(
-      fetch(req, { cache: "no-store" }).then((res) => {
+      fetch(req).then((res) => {
         const copy = res.clone();
         caches.open(CACHE).then((c) => c.put("./index.html", copy));
         return res;
-      }).catch(() => caches.match("./index.html"))
+      }).catch(() => caches.match("./index.html").then((hit) => hit || caches.match("./")))
     );
     return;
   }
   e.respondWith(
-    fetch(req).then((res) => {
-      const copy = res.clone();
-      caches.open(CACHE).then((c) => c.put(req, copy));
-      return res;
-    }).catch(() => caches.match(req))
+    caches.match(req).then((hit) => {
+      if (hit) return hit;
+      return fetch(req).then((res) => {
+        const copy = res.clone();
+        caches.open(CACHE).then((c) => c.put(req, copy));
+        return res;
+      });
+    })
   );
 });
