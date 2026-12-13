@@ -179,6 +179,19 @@ main{padding:14px 14px 6px;max-width:480px;margin:0 auto}
   .msg .corr{margin-top:8px}
   .chatempty{font-size:13px;color:#9a8378;text-align:center;padding:16px 8px}
 
+
+  .homeshat{margin:14px 0 4px}
+  #homeChat .chatlog{max-height:none}
+  #homeChat .msg{max-width:92%}
+  .vnote{display:flex;align-items:center;gap:9px;margin-top:6px}
+  .vnote .play{width:34px;height:34px;border-radius:50%;border:0;background:#fff;color:var(--red);font-size:15px;
+    display:grid;place-items:center;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  .vnote .bar{flex:1;height:4px;border-radius:2px;background:rgba(165,31,22,.18);position:relative;overflow:hidden}
+  .vnote .bar i{position:absolute;inset:0;width:0;background:var(--red);border-radius:2px;transition:width .2s linear}
+  .vnote .dur{font-size:11.5px;color:#8a6a5a;direction:ltr}
+  .badge-auto{display:inline-block;margin-top:6px;font-size:10.5px;font-weight:700;color:#1f6b33;background:#e9f5ea;border-radius:8px;padding:2px 7px}
+  button.mic{border:0;cursor:pointer;font:inherit}
+
 .talk-label{font-size:18px;font-weight:800}
 .talk-sub{font-size:12.5px;color:var(--muted);text-align:center;margin-top:-4px}
 
@@ -385,15 +398,37 @@ nav a.active svg{color:var(--red)}
       <div class="plate"><b>نور</b><span>مدرّسة إنجليزي بتفهم مصري</span></div>
     </div>
 
+    <div id="homeChat">
+    <div id="chatPane" class="homeshat">
+      <div class="chatlog" id="chatLog"></div>
+
+      <div class="micwrap" id="chatWrap">
+        <button class="micbig" id="chatMic" type="button" aria-label="اتكلم في الشات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15.5a3.5 3.5 0 003.5-3.5V6a3.5 3.5 0 10-7 0v6a3.5 3.5 0 003.5 3.5z"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18.5V22"/></svg></button>
+      </div>
+      <div class="talk-label" id="chatState">دوس واتكلم مع نور</div>
+      <div class="stopbar" id="chatStopBar" style="display:none">
+        <button class="btn ghost" id="chatStop" type="button">إيقاف التسجيل</button>
+      </div>
+      <p class="srnote">التعرّف على الكلام بيستخدم خدمة الصوت في المتصفح، وممكن يبعت الصوت لخدمة التعرّف. المحادثة نفسها محفوظة على جهازك.</p>
+
+      <div class="card typebox">
+        <div class="k" style="font-size:12px;color:var(--muted)">أو اكتب رسالتك</div>
+        <textarea id="chatText" rows="2" dir="ltr" placeholder="Hello Noor"></textarea>
+        <button class="btn ghost" id="chatSend" type="button">ابعت</button>
+      </div>
+      <div class="stopbar"><button class="btn ghost" id="chatNew" type="button">محادثة جديدة</button></div>
+    </div>
+    </div>
+
     <div class="talk">
-      <a class="mic" href="#talk" aria-label="اتكلم مع نور جوه التطبيق">
+      <button class="mic" id="homeMic" type="button" aria-label="اتكلم مع نور">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
           <rect x="9" y="2.5" width="6" height="11" rx="3"/>
           <path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3.5M8.5 21.5h7"/>
         </svg>
-      </a>
-      <div class="talk-label">اتكلم مع نور</div>
-      <div class="talk-sub">دوس، قول جملتك، ونور تسمعك وتصحح لك</div>
+      </button>
+      <div class="talk-label" id="homeState">دوس واتكلم مع نور</div>
+      <div class="talk-sub" id="homeHint">دوسة تسجل فويس نوت، ونور ترد في الشات اللي فوق.</div>
     </div>
 
     <a class="row-card" href="#lesson" id="lessonTeaser">
@@ -456,7 +491,6 @@ nav a.active svg{color:var(--red)}
     <div class="tabs" id="talkTabs">
       <button type="button" data-mode="say" class="on">قول الجملة</button>
       <button type="button" data-mode="free">اتكلم براحتك</button>
-      <button type="button" data-mode="chat">الشات</button>
     </div>
 
     <div id="sayPane">
@@ -509,25 +543,6 @@ nav a.active svg{color:var(--red)}
     </div>
 
 
-    <div id="chatPane" style="display:none">
-      <div class="chatlog" id="chatLog"></div>
-
-      <div class="micwrap" id="chatWrap">
-        <button class="micbig" id="chatMic" type="button" aria-label="اتكلم في الشات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15.5a3.5 3.5 0 003.5-3.5V6a3.5 3.5 0 10-7 0v6a3.5 3.5 0 003.5 3.5z"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18.5V22"/></svg></button>
-      </div>
-      <div class="talk-label" id="chatState">دوس واتكلم مع نور</div>
-      <div class="stopbar" id="chatStopBar" style="display:none">
-        <button class="btn ghost" id="chatStop" type="button">إيقاف التسجيل</button>
-      </div>
-      <p class="srnote">التعرّف على الكلام بيستخدم خدمة الصوت في المتصفح، وممكن يبعت الصوت لخدمة التعرّف. المحادثة نفسها محفوظة على جهازك.</p>
-
-      <div class="card typebox">
-        <div class="k" style="font-size:12px;color:var(--muted)">أو اكتب رسالتك</div>
-        <textarea id="chatText" rows="2" dir="ltr" placeholder="Hello Noor"></textarea>
-        <button class="btn ghost" id="chatSend" type="button">ابعت</button>
-      </div>
-      <div class="stopbar"><button class="btn ghost" id="chatNew" type="button">محادثة جديدة</button></div>
-    </div>
     <div id="freePane" style="display:none">
       <div class="micwrap" id="freeWrap">
         <button class="micbig" id="freeMic" type="button" aria-label="اتكلم براحتك"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15.5a3.5 3.5 0 003.5-3.5V6a3.5 3.5 0 10-7 0v6a3.5 3.5 0 003.5 3.5z"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18.5V22"/></svg></button>
@@ -1619,6 +1634,34 @@ var FACES = window.NOOR_FACES || {};
     var el = document.createElement("div");
     el.className = "msg " + (m.role === "me" ? "me" : "noor");
     if(m.role === "me"){
+      if(m.voice){
+        var v = document.createElement("div");
+        v.className = "vnote";
+        var pb = document.createElement("button");
+        pb.type = "button"; pb.className = "play"; pb.textContent = "\u25B6";
+        pb.addEventListener("click", function(){
+          var url = AUDIO[m.ts];
+          if(!url){ toast("الصوت مش محفوظ بعد إعادة التحميل"); return; }
+          var a = new Audio(url);
+          a.play();
+        });
+        var bar = document.createElement("div"); bar.className = "bar";
+        var fill = document.createElement("i"); bar.appendChild(fill);
+        var dur = document.createElement("span"); dur.className = "dur";
+        dur.textContent = "0:" + String(Math.round(m.dur || 0)).padStart(2, "0");
+        v.appendChild(pb); v.appendChild(bar); v.appendChild(dur);
+        el.appendChild(v);
+        if(m.en){
+          var tr = document.createElement("div");
+          tr.className = "en"; tr.style.fontWeight = "600"; tr.style.fontSize = "13.5px"; tr.style.marginTop = "6px";
+          tr.textContent = m.en;
+          el.appendChild(tr);
+          var bd = document.createElement("span");
+          bd.className = "badge-auto"; bd.textContent = "اتحوّل تلقائي";
+          el.appendChild(bd);
+        }
+        return el;
+      }
       el.textContent = m.en;
       return el;
     }
@@ -1673,8 +1716,118 @@ var FACES = window.NOOR_FACES || {};
     return pickFrom(REPLIES.topic.concat(REPLIES.question));
   }
 
-  function handleChatHeard(txt){
+
+  /* ---------- home: voice note + chat ---------- */
+  var AUDIO = {};
+  var homeRec = null, homeStream = null, homeChunks = [], homeStart = 0, homeSR = null, homeTxt = "", homeBusy = false;
+
+  function homeState(msg){ var el = document.getElementById("homeState"); if(el) el.textContent = msg; }
+  function homeStopUI(on){
+    var m = document.getElementById("homeMic");
+    if(m) m.classList.toggle("listening", !!on);
+    var wrap = m ? m.parentNode : null;
+    if(wrap) wrap.classList.toggle("listening", !!on);
+  }
+
+  function homeStopAll(){
+    try{ if(homeSR) homeSR.stop(); }catch(e){}
+    try{ if(homeRec && homeRec.state !== "inactive") homeRec.stop(); }catch(e){}
+  }
+
+  function homeMicPress(){
+    if(homeBusy){ homeStopAll(); return; }
+    homeBusy = true; homeTxt = "";
+    homeState("بتسجل… دوس تاني عشان تبعت");
+    homeStopUI(true);
+    setExpression("asking");
+
+    // 1) always record the voice note (MediaRecorder) so the chat never depends on recognition
+    if(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder){
+      navigator.mediaDevices.getUserMedia({audio: true}).then(function(stream){
+        homeStream = stream; homeChunks = []; homeStart = Date.now();
+        homeRec = new MediaRecorder(stream);
+        homeRec.ondataavailable = function(e){ if(e.data && e.data.size) homeChunks.push(e.data); };
+        homeRec.onstop = function(){
+          var dur = (Date.now() - homeStart) / 1000;
+          try{ stream.getTracks().forEach(function(tr){ tr.stop(); }); }catch(e){}
+          var ts = Date.now();
+          if(homeChunks.length){
+            AUDIO[ts] = URL.createObjectURL(new Blob(homeChunks, {type: homeChunks[0].type || "audio/webm"}));
+          }
+          homeBusy = false; homeStopUI(false);
+          handleChatHeard(homeTxt, {dur: dur, ts: ts, hasAudio: !!homeChunks.length});
+        };
+        homeRec.start();
+        diagLog("recorder: started");
+      }).catch(function(e){
+        diagLog("recorder error: " + (e && e.name));
+        homeState("مش قادر أوصل للمايك: " + (e && e.name) + " — اكتب في الشات تحت");
+        homeBusy = false; homeStopUI(false);
+      });
+    } else {
+      diagLog("recorder unsupported");
+    }
+
+    // test hook only (?fake=1): feed a transcript as if the recognizer heard it
+    if(FAKE_HEARD.length){
+      var ft = FAKE_HEARD.shift();
+      setTimeout(function(){ homeTxt = ft + " "; homeState("سامع: " + ft); diagLog("fake heard: " + ft); }, 900);
+    }
+
+    // 2) try recognition in parallel; whatever it hears rides along with the voice note
+    if(SRClass){
+      try{
+        homeSR = new SRClass();
+        homeSR.lang = "en-US"; homeSR.continuous = false; homeSR.interimResults = true; homeSR.maxAlternatives = 1;
+        homeSR.onstart = function(){ diagLog("home onstart"); setExpression("asking"); };
+        homeSR.onresult = function(e){
+          for(var i = e.resultIndex; i < e.results.length; i++){ homeTxt += e.results[i][0].transcript + " "; }
+          homeState("سامع: " + homeTxt.trim().slice(0, 40));
+        };
+        homeSR.onerror = function(e){ diagLog("home onerror: " + e.error); };
+        homeSR.onend = function(){ diagLog("home onend (txt=" + (homeTxt || "-") + ")"); };
+        homeSR.start();
+        diagLog("home start() called");
+      }catch(e){ diagLog("home start throw: " + e.name); }
+    }
+    clearTimeout(window.__homeWatch);
+    window.__homeWatch = setTimeout(function(){
+      if(homeBusy && !homeChunks.length){ homeState("لو مش بيرد، دوس تاني عشان تبعت اللي اتسجل"); }
+    }, 12000);
+  }
+  if(document.getElementById("homeMic")) document.getElementById("homeMic").addEventListener("click", homeMicPress);
+
+  function handleChatHeard(txt, voice){
     var clean = String(txt || "").trim();
+    if(voice){
+      var vts = voice.ts || Date.now();
+      chatLog.push({role: "me", voice: true, dur: voice.dur || 0, en: clean, ts: vts});
+      if(voice.hasAudio) AUDIO[vts] = AUDIO[vts] || null;
+      saveChat();
+      var corrV = clean ? correctFree(clean) : [];
+      var fixV = null;
+      if(corrV.length){
+        fixV = {said: corrV[0].said, right: corrV[0].right, why: corrV[0].why};
+        var dupV = state.mistakes.some(function(m){
+          return (m.wrong || "").toLowerCase() === corrV[0].said.toLowerCase() && (m.right || "").toLowerCase() === corrV[0].right.toLowerCase();
+        });
+        if(!dupV){
+          state.mistakes.push({id: "m" + Date.now() + Math.random().toString(16).slice(2, 6), wrong: corrV[0].said, right: corrV[0].right, note: corrV[0].why});
+          save(); renderMistakes(); renderChrome();
+        }
+      }
+      var repV = !clean ? {en: "Sorry, I did not catch that. Say it again, please.", ar: "معلش، مجبتش اللي قلته. قوله تاني لو سمحت."}
+                : (corrV.length ? pickFrom(REPLIES.fix) : pickReply(clean));
+      chatLog.push({role: "noor", en: repV.en, ar: repV.ar, fix: fixV, ts: Date.now()});
+      saveChat(); renderChat();
+      homeState("نور بترد…");
+      setExpression(corrV.length ? "correcting" : "smile");
+      setTimeout(function(){
+        say(repV.en);
+        setTimeout(function(){ homeState("دوس واتكلم مع نور"); setExpression("neutral"); }, 2800);
+      }, 350);
+      return;
+    }
     if(!clean) return;
     chatLog.push({role: "me", en: clean, ts: Date.now()});
     var corr = correctFree(clean);
@@ -1720,13 +1873,11 @@ var FACES = window.NOOR_FACES || {};
   function setTalkMode(mode){
     $("sayPane").style.display = mode === "say" ? "block" : "none";
     $("freePane").style.display = mode === "free" ? "block" : "none";
-    var cp = $("chatPane");
-    if(cp) cp.style.display = mode === "chat" ? "block" : "none";
+
     Array.prototype.forEach.call(document.querySelectorAll("#talkTabs button"), function(b){
       b.classList.toggle("on", b.getAttribute("data-mode") === mode);
     });
-    if(mode === "chat"){ renderChat(); setExpression("smile"); }
-    else setExpression(mode === "say" ? "asking" : "smile");
+    setExpression(mode === "say" ? "asking" : "smile");
   }
 
   Array.prototype.forEach.call(document.querySelectorAll("#talkTabs button"), function(b){
