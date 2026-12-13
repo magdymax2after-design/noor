@@ -1,4 +1,5 @@
 <!doctype html>
+
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -498,7 +499,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v100</div>
+  <div class="buildtag" id="buildTag">v101</div>
 </header>
 
 <main>
@@ -1126,12 +1127,13 @@ var FACES = window.NOOR_FACES || {};
     return null;
   }
   var VOICE_PATH = ""; /* gemini | net | device | none */
+  var TTS_LAST = "";   /* the exact reason the Gemini voice failed, shown in the label */
   function voiceStatus(){
     var el = document.getElementById("voiceNow");
     if(!el) return;
     var who;
-    if(VOICE_PATH === "gemini"){ who = "صوت العقل · نور (" + (AI.voice || "Aoede") + ")"; }
-    else if(VOICE_PATH === "net"){ who = "صوت من النت (MP3)"; }
+    if(VOICE_PATH === "gemini"){ who = "صوت العقل · نور (" + (AI.voice || "Leda") + ")"; }
+    else if(VOICE_PATH === "net"){ who = TTS_LAST ? ("صوت من النت — صوت العقل مش راضي (" + TTS_LAST + ")") : "صوت من النت (MP3)"; }
     else if(VOICE_PATH === "device"){ who = "صوت الجهاز"; }
     else if(VOICE_PATH === "none"){ who = "الصوت مش شغال — دوس «اسمع» تحت الرد"; }
     else if(AI.voice && AI.key){ who = "جاهز · نور (" + AI.voice + ") · جوجل"; }
@@ -1997,7 +1999,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v100";
+  var BUILD = "v101";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
@@ -2826,9 +2828,9 @@ var FACES = window.NOOR_FACES || {};
   }
   /* ---------- Noor voice: Gemini TTS with a cache and a daily cap ---------- */
   var VOICES = [
+    {id: "Leda", label: "الافتراضي — دافي"},
     {id: "Sulafat", label: "دافي"},
     {id: "Achernar", label: "ناعم"},
-    {id: "Leda", label: "شبابي"},
     {id: "Vindemiatrix", label: "لطيف"},
     {id: "Aoede", label: "خفيف"},
     {id: "Kore", label: "دافي وواضح"}
@@ -3648,9 +3650,10 @@ var COURSE = [
           var full = (repV.en || "") + (repV.ar ? " " + repV.ar : "");
           if(AI.key && full){
             /* the voice he picked speaks the whole reply, English then Arabic */
-            ttsSay(full, AI.voice || "Aoede", function(err, url){
+            ttsSay(full, AI.voice || "Leda", function(err, url){
               if(err || !url){
-                diagLog("tts reply fallback: " + err);
+                TTS_LAST = String(err || "no url");
+                diagLog("tts reply fallback: " + err + " :: " + (AI_LAST_ERR || ""));
                 var vmsg = (err === "quota") ? "حد جوجل الصوتي خلص النهاردة — هكلمك بصوت الجهاز"
                          : (err === "bad key") ? "مفتاح جوجل مرفوض — هكلمك بصوت الجهاز"
                          : "جوجل مش راضي يطلع الصوت — هجرب صوت من النت";
@@ -3744,9 +3747,11 @@ var COURSE = [
         var full = en + (ar ? " " + ar : "");
         function spoken(){ setTimeout(function(){ talkStatus("chat", "دوس واتكلم تاني"); setExpression("neutral"); }, 2800); }
         if(AI.key && full){
-          ttsSay(full, AI.voice || "Aoede", function(err, url){
+          ttsSay(full, AI.voice || "Leda", function(err, url){
             if(err || !url){
-              var vmsg = (err === "quota") ? "حد جوجل الصوتي خلص النهاردة — هكلمك بصوت الجهاز"
+              TTS_LAST = String(err || "no url");
+              diagLog("tts reply fallback: " + err + " :: " + (AI_LAST_ERR || ""));
+              var vmsg = (err === "quota") ? "حد جوجل الصوتي خلص النهاردة — هجرب صوت من النت"
                        : (err === "bad key") ? "مفتاح جوجل مرفوض — هكلمك بصوت الجهاز"
                        : "جوجل مش راضي يطلع الصوت — هجرب صوت من النت";
               toast(vmsg); voiceNote(vmsg);
