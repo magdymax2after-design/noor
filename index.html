@@ -497,7 +497,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v97</div>
+  <div class="buildtag" id="buildTag">v98</div>
 </header>
 
 <main>
@@ -1945,7 +1945,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v97";
+  var BUILD = "v98";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
@@ -2089,6 +2089,7 @@ var FACES = window.NOOR_FACES || {};
 
   /* ---------- talk: listen, compare, correct ---------- */
   var SRClass = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  var SR_DEAD = false;
   var listening = false, rec = null;
   var FAKE_HEARD = [];   // test hook only: push transcripts here to simulate the mic
   var XPKEY = "noor.talk.v1";
@@ -3401,7 +3402,13 @@ var COURSE = [
         for(var i = e.resultIndex; i < e.results.length; i++){ homeTxt += e.results[i][0].transcript + " "; }
         homeState("سامع: " + homeTxt.trim().slice(0, 42));
       };
-      homeSR.onerror = function(e){ diagLog("home onerror: " + e.error); };
+      homeSR.onerror = function(e){
+        diagLog("home onerror: " + e.error);
+        if(e && /^(network|service-not-allowed|not-allowed|audio-capture|language-not-supported)$/.test(e.error || "")){
+          SR_DEAD = true;
+          homeState("المايك مش متاح هنا — اكتب في الخانة تحت");
+        }
+      };
       homeSR.onend = function(){
         diagLog("home onend (txt=" + (homeTxt || "-") + ")");
         if(!homeBusy) return;
@@ -3531,7 +3538,7 @@ var COURSE = [
           save(); renderMistakes(); renderChrome();
         }
       }
-      var bankReply = !clean ? {en: "Sorry, I did not catch that. Say it again, please.", ar: "معلش، مجبتش اللي قلته. قوله تاني لو سمحت."}
+      var bankReply = !clean ? (SR_DEAD ? {en: "", ar: "المايك مش بيسمع جوه التطبيق ده. اكتب رسالتك في الخانة تحت وأنا أرد عليك.", ai: false, arFirst: true} : {en: "Sorry, I did not catch that. Say it again, please.", ar: "معلش، مجبتش اللي قلته. قوله تاني لو سمحت."})
                 : (corrV.length ? pickFrom(REPLIES.fix) : pickReply(clean));
       var saidLang = detectLang(clean);
       homeState("نور بتفكر…");
@@ -3555,7 +3562,7 @@ var COURSE = [
                 diagLog("tts reply fallback: " + err);
                 var vmsg = (err === "quota") ? "حد جوجل الصوتي خلص النهاردة — هكلمك بصوت الجهاز"
                          : (err === "bad key") ? "مفتاح جوجل مرفوض — هكلمك بصوت الجهاز"
-                         : "جوجل مش راضي يطلع الصوت دلوقتي — هكلمك بصوت الجهاز";
+                         : "جوجل مش راضي يطلع الصوت — هجرب صوت من النت";
                 toast(vmsg); voiceNote(vmsg);
                 speakLocal(repV, doneAll);
                 return;
@@ -3579,7 +3586,7 @@ var COURSE = [
       var chatMode = detectLang(clean);
       if(!clean || !AI.key){
         var noKey = (chatMode === "ar") ? arabicNoKey(clean) : null;
-        speakReply(noKey || bankReply);
+        speakReply(noKey || {en: "", ar: "المحادثة بالعقل المباشر محتاجة مفتاح جوجل. سجّله من «عن نور» وبعدها هرد عليك من العقل، مش من رد محفوظ.", ai: false, arFirst: true});
         return;
       }
       var waited = 0, answered = false;
@@ -3650,7 +3657,7 @@ var COURSE = [
             if(err || !url){
               var vmsg = (err === "quota") ? "حد جوجل الصوتي خلص النهاردة — هكلمك بصوت الجهاز"
                        : (err === "bad key") ? "مفتاح جوجل مرفوض — هكلمك بصوت الجهاز"
-                       : "جوجل مش راضي يطلع الصوت دلوقتي — هكلمك بصوت الجهاز";
+                       : "جوجل مش راضي يطلع الصوت — هجرب صوت من النت";
               toast(vmsg); voiceNote(vmsg);
               speakBoth(en, ar, spoken);
               return;
@@ -3666,7 +3673,7 @@ var COURSE = [
     var typedMode = detectLang(clean);
     if(!AI.key){
       var noKey2 = (typedMode === "ar") ? arabicNoKey(clean) : null;
-      showRep(noKey2 || rep);
+      showRep(noKey2 || {en: "", ar: "المحادثة بالعقل المباشر محتاجة مفتاح جوجل. سجّله من «عن نور» وبعدها هرد عليك من العقل، مش من رد محفوظ.", ai: false, arFirst: true});
       return;
     }
     aiReply(clean, function(err, out){
