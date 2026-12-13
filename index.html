@@ -490,7 +490,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v88</div>
+  <div class="buildtag" id="buildTag">v89</div>
 </header>
 
 <main>
@@ -1861,7 +1861,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v88";
+  var BUILD = "v89";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
@@ -2732,13 +2732,42 @@ var FACES = window.NOOR_FACES || {};
     for(var i = 0; i < len; i++) dv.setUint8(44 + i, bin.charCodeAt(i));
     return new Blob([buf], {type: "audio/wav"});
   }
+  /* Google keeps renaming the TTS models, so never trust one name: use what the key
+     lists, then fall back through the documented TTS names until one answers. */
+  var TTS_FALLBACK = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts", "gemini-3.1-flash-tts-preview", "gemini-2.5-pro-preview-tts"];
+  function ttsScore(n){
+    if(/flash-lite-tts/.test(n)) return 0;
+    if(/flash-tts/.test(n)) return 1;
+    if(/tts/.test(n)) return 2;
+    return 9;
+  }
   function ttsModelPick(list){
     var names = list.filter(function(m){
       return (m.supportedGenerationMethods || []).indexOf("generateContent") >= 0 && /tts/i.test(m.name);
     }).map(function(m){ return m.name.split("/").pop(); });
-    names.sort(function(a, b){ return b.localeCompare(a, undefined, {numeric: true}); });
-    var lite = names.filter(function(n){ return /flash-lite-tts/.test(n); });
-    return lite[0] || names[0] || "";
+    names.sort(function(a, b){ var d = ttsScore(a) - ttsScore(b); return d !== 0 ? d : b.localeCompare(a, undefined, {numeric: true}); });
+    return names[0] || "";
+  }
+  function ttsQueue(first){
+    var q = [];
+    function add(n){ if(n && q.indexOf(n) < 0) q.push(n); }
+    add(first);
+    for(var i = 0; i < TTS_FALLBACK.length; i++) add(TTS_FALLBACK[i]);
+    return q;
+  }
+  function audioBlobFrom(inline){
+    var b64 = inline.data || "";
+    var bin = atob(b64);
+    if(bin.slice(0, 4) === "RIFF"){
+      /* 3.8 TTS hands back a finished WAV; wrapping it again would break playback */
+      var bytes = new Uint8Array(bin.length);
+      for(var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new Blob([bytes], {type: "audio/wav"});
+    }
+    var rate = 24000;
+    var mRate = /rate=(\d+)/.exec(inline.mimeType || "");
+    if(mRate) rate = parseInt(mRate[1], 10);
+    return pcmToWav(b64, rate);
   }
   function ttsEnsureModel(cb){
     if(AI.ttsModel){ cb(null, AI.ttsModel); return; }
@@ -2762,38 +2791,56 @@ var FACES = window.NOOR_FACES || {};
       if(blob){ cb(null, URL.createObjectURL(blob), true); return; }
       if(ttsUsed() >= TTS_DAYCAP){ cb("daycap"); return; }
       ttsEnsureModel(function(err, model){
-        if(err){ cb(err); return; }
-        var url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent";
-        var body = {
-          contents: [{parts: [{text: text}]}],
-          generationConfig: {
-            responseModalities: ["AUDIO"],
-            speechConfig: {voiceConfig: {prebuiltVoiceConfig: {voiceName: voice}}}
-          }
-        };
-        fetch(url, {
-          method: "POST",
-          headers: {"Content-Type": "application/json", "x-goog-api-key": AI.key},
-          body: JSON.stringify(body)
-        }).then(function(r){
-          return r.json().then(function(j){ return {status: r.status, body: j}; });
-        }).then(function(res){
-          if(res.status === 429){ cb("quota"); return; }
-          if(res.status === 403 || res.status === 401){ cb("bad key"); return; }
-          if(res.status !== 200){ cb("http " + res.status); return; }
-          var cand = (res.body.candidates || [])[0] || {};
-          var parts = (cand.content && cand.content.parts) || [];
-          var inline = null;
-          for(var i = 0; i < parts.length; i++){ if(parts[i].inlineData && parts[i].inlineData.data){ inline = parts[i].inlineData; break; } }
-          if(!inline){ cb("no audio"); return; }
-          var rate = 24000;
-          var mRate = /rate=(\d+)/.exec(inline.mimeType || "");
-          if(mRate) rate = parseInt(mRate[1], 10);
-          var wav = pcmToWav(inline.data, rate);
-          cachePut(key, wav);
-          ttsBump();
-          cb(null, URL.createObjectURL(wav), false);
-        }).catch(function(e){ cb("net"); });
+        var q = ttsQueue(err ? "" : model);
+        if(!q.length){ cb(err || "no tts model"); return; }
+        var qi = 0, lastErr = err || "no tts model";
+        function attempt(){
+          var m = q[qi];
+          var url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(m) + ":generateContent";
+          var body = {
+            contents: [{parts: [{text: text}]}],
+            generationConfig: {
+              responseModalities: ["AUDIO"],
+              speechConfig: {voiceConfig: {prebuiltVoiceConfig: {voiceName: voice}}}
+            }
+          };
+          fetch(url, {
+            method: "POST",
+            headers: {"Content-Type": "application/json", "x-goog-api-key": AI.key},
+            body: JSON.stringify(body)
+          }).then(function(r){
+            return r.json().then(function(j){ return {status: r.status, body: j}; });
+          }).then(function(res){
+            var d = apiErrDetail(res.body);
+            if(res.status === 429){ cb("quota"); return; }
+            if(res.status === 403 || res.status === 401 || isKeyProblem(d)){ AI_LAST_ERR = d.message || AI_LAST_ERR; cb("bad key"); return; }
+            if(res.status !== 200){
+              lastErr = "http " + res.status + " (" + m + ")";
+              AI_LAST_ERR = d.message || AI_LAST_ERR;
+              if(qi + 1 < q.length){ qi++; attempt(); return; }
+              cb(lastErr); return;
+            }
+            var cand = (res.body.candidates || [])[0] || {};
+            var parts = (cand.content && cand.content.parts) || [];
+            var inline = null;
+            for(var i = 0; i < parts.length; i++){ if(parts[i].inlineData && parts[i].inlineData.data){ inline = parts[i].inlineData; break; } }
+            if(!inline){
+              lastErr = "no audio (" + m + ")";
+              if(qi + 1 < q.length){ qi++; attempt(); return; }
+              cb(lastErr); return;
+            }
+            if(AI.ttsModel !== m) aiMerge({ttsModel: m});
+            var wav = audioBlobFrom(inline);
+            cachePut(key, wav);
+            ttsBump();
+            cb(null, URL.createObjectURL(wav), false);
+          }).catch(function(e){
+            lastErr = "net";
+            if(qi + 1 < q.length){ qi++; attempt(); return; }
+            cb(lastErr);
+          });
+        }
+        attempt();
       });
     });
   }
