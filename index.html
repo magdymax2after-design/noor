@@ -497,7 +497,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v92</div>
+  <div class="buildtag" id="buildTag">v93</div>
 </header>
 
 <main>
@@ -1688,6 +1688,7 @@ var FACES = window.NOOR_FACES || {};
   function gtCandidates(t){
     var e = encodeURIComponent(t);
     return [
+      "https://code.responsivevoice.org/getvoice.php?t=" + e + "&tl=ar&sv=g1&vn=&pitch=0.5&rate=0.5&vol=1",
       "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ar&q=" + e,
       "https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=ar&q=" + e,
       "https://translate.google.com/translate_tts?ie=UTF-8&client=gtx&tl=ar&ttsspeed=1&total=1&idx=0&textlen=" + t.length + "&q=" + e
@@ -1940,7 +1941,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v92";
+  var BUILD = "v93";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
