@@ -17,6 +17,7 @@
 
 
 
+
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -519,7 +520,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v118</div>
+  <div class="buildtag" id="buildTag">v119</div>
 </header>
 
 <main>
@@ -1152,18 +1153,16 @@ var FACES = window.NOOR_FACES || {};
   var VOICE_PATH = ""; /* gemini | net | device | none */
   var TTS_LAST = "";   /* the exact reason the Gemini voice failed, shown in the label */
   var TTS_QUOTA = false; /* 429 seen: stop asking Google again this session */
+  var VOICE_SRC = VOICE_SRC_INIT; /* the one voice he picked: edge | device | gemini | net */
+  function voiceName(src){
+    return ({edge: "سلمى (مصري)", device: "صوت الجهاز", gemini: "Leda", net: "صوت من النت"})[src] || "";
+  }
   function voiceStatus(){
     var el = document.getElementById("voiceNow");
     if(!el) return;
-    var who;
-    if(VOICE_PATH === "gemini"){ who = "صوت العقل · نور (" + (AI.voice || "Leda") + ")"; }
-    else if(VOICE_PATH === "edge"){ who = "صوت نور · " + (EDGE_LABEL || "مايكروسوفت"); }
-    else if(VOICE_PATH === "net"){ who = TTS_LAST ? ("صوت من النت — صوت العقل مش راضي (" + TTS_LAST + ")") : "صوت من النت (MP3)"; }
-    else if(VOICE_PATH === "device"){ who = TTS_QUOTA ? "صوت الجهاز — صوت العقل خلص حده النهاردة" : (TTS_LAST ? ("صوت الجهاز — صوت العقل مش راضي (" + TTS_LAST + ")") : "صوت الجهاز"); }
-    else if(VOICE_PATH === "none"){ who = "الصوت مش شغال — دوس «اسمع» تحت الرد"; }
-    else if(AI.voice && AI.key){ who = "جاهز · نور (" + AI.voice + ") · جوجل"; }
-    else { who = "لسه مسمعتش حاجة"; }
-    el.textContent = "بتتكلم بصوت: " + who;
+    var src = VOICE_SRC || VOICE_PATH;
+    var nm = voiceName(src);
+    el.textContent = nm ? ("بتتكلم بصوت: " + nm) : "مفيش صوت مختار — اختار من «عن نور»";
   }
   function speakBoth(en, ar, doneAll){
     var enV = localVoiceFor("en");
@@ -1210,17 +1209,17 @@ var FACES = window.NOOR_FACES || {};
     srcHead.textContent = "جرّب المصادر بنفسك — دوس «اسمع» واختار اللي يعجبك";
     box.appendChild(srcHead);
     var SOURCES = [
-      {name: "ResponsiveVoice (شبكة)", run: function(t, cb){
+      {id: "net", name: "ResponsiveVoice (شبكة)", run: function(t, cb){
         gtSay(t, function(){ cb(null); }, function(reason){ cb(reason === "blocked" ? "محتاج لمسة على الشاشة (المتصفح منع التشغيل التلقائي)" : "الشبكة رفضت"); });
       }},
-      {name: "مايكروسوفت سلمى (مصري)", run: function(t, cb){
+      {id: "edge", name: "مايكروسوفت سلمى (مصري)", run: function(t, cb){
         edgeTts(t, function(err, url){ if(url) playUrl(url, null); cb(err); });
       }},
-      {name: "جوجل Leda (صوت العقل)", run: function(t, cb){
+      {id: "gemini", name: "جوجل Leda (صوت العقل)", run: function(t, cb){
         if(!AI.key){ cb("محتاج مفتاح"); return; }
         ttsSay(t, AI.voice || "Leda", function(err, url){ if(url) playUrl(url, null); cb(err); });
       }},
-      {name: "صوت الجهاز (ar-EG)", run: function(t, cb){
+      {id: "device", name: "صوت الجهاز (ar-EG)", run: function(t, cb){
         var v = pickArabicVoice();
         if(!v){ cb("مفيش صوت عربي على الجهاز"); return; }
         sayArabicDevice(t, function(){ cb(null); }, v);
@@ -1246,7 +1245,18 @@ var FACES = window.NOOR_FACES || {};
           diagLog("voice source " + src.name + ": ok");
         });
       });
-      row.appendChild(nm); row.appendChild(b); row.appendChild(st);
+      var sel = document.createElement("button");
+      sel.type = "button";
+      sel.textContent = (VOICE_SRC === src.id) ? "مختار" : "اختار";
+      sel.style.fontWeight = "800";
+      sel.addEventListener("click", function(){
+        VOICE_SRC = src.id;
+        try{ localStorage.setItem("noor.voicesrc.v1", VOICE_SRC); }catch(e){}
+        paintVoices();
+        voiceStatus();
+        toast("صوت نور بقى: " + voiceName(VOICE_SRC));
+      });
+      row.appendChild(nm); row.appendChild(b); row.appendChild(sel); row.appendChild(st);
       box.appendChild(row);
     });
     var gh = document.createElement("div");
@@ -2125,7 +2135,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v118";
+  var BUILD = "v119";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
@@ -3143,18 +3153,21 @@ var FACES = window.NOOR_FACES || {};
       timer = setTimeout(function(){ fin("edge timeout"); }, 6000);
     }).catch(function(){ EDGE_FAILS++; EDGE_RETRY_AT = Date.now() + 300000; cb("edge crypto"); });
   }
+  /* only the voice he chose speaks. no automatic switching between sources. */
   function ttsChain(text, cb){
-    edgeTts(text, function(err, url){
-      if(!err && url){ cb(null, url, "edge"); return; }
-      /* the phone's own voice is next: unlimited and nobody can cap it */
-      var devV = /[\u0600-\u06FF]/.test(String(text || "")) ? (arVoice || pickArabicVoice()) : (voice || pickVoice());
-      if(devV){ cb(null, null, "device"); return; }
-      if(AI.key && !TTS_QUOTA){
-        ttsSay(text, AI.voice || "Leda", function(e2, u2){ cb(e2, u2, "gemini"); });
-        return;
-      }
-      cb(TTS_QUOTA ? "خلص حده النهاردة" : (err ? "مايكروسوفت مش متاحة" : "no tts"), null, "none");
-    });
+    var src = VOICE_SRC;
+    if(src === "edge"){ edgeTts(text, function(e, u){ cb(e, u, "edge"); }); return; }
+    if(src === "gemini"){
+      if(!AI.key){ cb("no key", null, "gemini"); return; }
+      ttsSay(text, AI.voice || "Leda", function(e, u){ cb(e, u, "gemini"); });
+      return;
+    }
+    if(src === "net"){
+      gtSay(text, function(){ cb(null, null, "net-done"); }, function(e){ cb(e || "net", null, "net"); });
+      return;
+    }
+    if(src === "device"){ cb(null, null, "device"); return; }
+    cb("no source", null, "none");
   }
   function ttsSay(text, voice, cb){
     var key = hashStr(text + "|" + voice);
@@ -3412,6 +3425,7 @@ var FACES = window.NOOR_FACES || {};
     return "مش قادر أوصل لجوجل دلوقتي. هرد من البنك الجاهز.";
   }
   var FORCE_LANG = ""; /* "" = decide from what was actually said */
+  var VOICE_SRC_INIT = (function(){ try{ return localStorage.getItem("noor.voicesrc.v1") || ""; }catch(e){ return ""; } })();
   function detectLang(text){
     if(FORCE_LANG) return FORCE_LANG;
     return /[\u0600-\u06FF]/.test(String(text || "")) ? "ar" : "en";
@@ -3881,18 +3895,9 @@ var COURSE = [
             /* the voice he picked speaks the whole reply, English then Arabic */
             ttsChain(full, function(err, url, src){
               if(src === "device"){ VOICE_PATH = "device"; voiceStatus(); speakLocal(repV, doneAll); return; }
-              if(err || !url){
-                TTS_LAST = String(err || "no url");
-                diagLog("tts reply fallback: " + err + " :: " + (AI_LAST_ERR || ""));
-                var vmsg = (err === "quota") ? "حد جوجل الصوتي خلص النهاردة — هكلمك بصوت الجهاز"
-                         : (err === "bad key") ? "مفتاح جوجل مرفوض — هكلمك بصوت الجهاز"
-                         : "جوجل مش راضي يطلع الصوت — هجرب صوت من النت";
-                var vmsg2 = vmsg + (TTS_LAST ? " — " + TTS_LAST : "");
-                toast(vmsg2); voiceNote(vmsg2);
-                speakLocal(repV, doneAll);
-                return;
-              }
-              VOICE_PATH = (src === "edge") ? "edge" : "gemini"; voiceStatus();
+              if(src === "net-done"){ VOICE_PATH = "net"; voiceStatus(); doneAll(); return; }
+              if(err || !url){ diagLog("voice silent: " + err + " :: " + (AI_LAST_ERR || "")); doneAll(); return; }
+              VOICE_PATH = src; voiceStatus();
               playUrl(url, doneAll);
             });
           } else {
@@ -3980,18 +3985,9 @@ var COURSE = [
         if(full){
           ttsChain(full, function(err, url, src){
             if(src === "device"){ VOICE_PATH = "device"; voiceStatus(); speakBoth(en, ar, spoken); return; }
-            if(err || !url){
-              TTS_LAST = String(err || "no url");
-              diagLog("tts reply fallback: " + err + " :: " + (AI_LAST_ERR || ""));
-              var vmsg = (err === "quota") ? "حد جوجل الصوتي خلص النهاردة — هجرب صوت من النت"
-                       : (err === "bad key") ? "مفتاح جوجل مرفوض — هكلمك بصوت الجهاز"
-                       : "جوجل مش راضي يطلع الصوت — هجرب صوت من النت";
-              var vmsg2 = vmsg + (TTS_LAST ? " — " + TTS_LAST : "");
-              toast(vmsg2); voiceNote(vmsg2);
-              speakBoth(en, ar, spoken);
-              return;
-            }
-            VOICE_PATH = (src === "edge") ? "edge" : "gemini"; voiceStatus();
+            if(src === "net-done"){ VOICE_PATH = "net"; voiceStatus(); spoken(); return; }
+            if(err || !url){ diagLog("voice silent: " + err + " :: " + (AI_LAST_ERR || "")); spoken(); return; }
+            VOICE_PATH = src; voiceStatus();
             playUrl(url, spoken);
           });
         } else {
