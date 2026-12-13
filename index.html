@@ -132,6 +132,33 @@ main{padding:14px 14px 6px;max-width:480px;margin:0 auto}
   .vrow button{border:1px solid var(--line);background:#FBEAE6;color:var(--red-d);border-radius:9px;
     padding:6px 10px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
   .vrow.sel{border-color:var(--red);box-shadow:0 0 0 2px rgba(190,58,46,.12)}
+  .lvcard{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:14px;
+    padding:10px 12px;margin-top:8px;background:#fff;cursor:pointer}
+  .lvcard.locked{background:#F7F1E8;opacity:.85}
+  .lvcard.passed{border-color:#BFE3D2;background:#F3FBF7}
+  .lvnum{width:34px;height:34px;border-radius:50%;background:#FBEAE6;color:var(--red-d);font-weight:800;
+    display:grid;place-items:center;font-size:15px;flex:none}
+  .lvmid{flex:1;min-width:0}
+  .lvname{font-size:14px;font-weight:800}
+  .lvsub{font-size:11.5px;color:#8a6a5a}
+  .lvlock{font-size:16px;font-weight:800;color:#8a6a5a}
+  .lvtitle{font-size:15px;font-weight:800;margin:10px 0 4px}
+  .ucard{position:relative;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px;background:#fff;cursor:pointer}
+  .ucard.done{border-color:#BFE3D2;background:#F6FCF9}
+  .ut{font-size:13.5px;font-weight:800}
+  .uw{font-size:11.5px;color:#8a6a5a;margin-top:2px;direction:ltr;text-align:left}
+  .udone{position:absolute;inset-inline-end:10px;top:10px;font-size:11px;font-weight:800;color:#2F7A5C}
+  .qh{font-size:12px;color:#8a6a5a;margin-bottom:6px}
+  .qq{font-size:15px;font-weight:800;line-height:1.4}
+  .qqar{font-size:12.5px;color:#8a6a5a;margin:2px 0 10px}
+  .qopts{display:flex;flex-direction:column;gap:8px}
+  .qopt{border:1px solid var(--line);background:#fff;border-radius:12px;padding:11px 12px;font:inherit;
+    font-size:14px;font-weight:700;text-align:start;cursor:pointer;direction:ltr}
+  .qopt.ok{background:#E7F4EE;border-color:#8FCFB4}
+  .qopt.bad{background:#FBEAE6;border-color:#E9A99C}
+  .qdone{border-radius:14px;padding:14px;text-align:center;font-size:15px;margin-bottom:10px}
+  .qdone.ok{background:#E7F4EE;color:#2F7A5C}
+  .qdone.bad{background:#FBEAE6;color:#8E2419}
   .ttscard{margin:10px 0 0;border:1px solid #F3D6CE;background:#FFF6F3;border-radius:14px;padding:12px}
   .ttscard .tt{font-weight:800;font-size:14px;color:#8E2419}
   .ttscard p{font-size:12.5px;color:#8a6a5a;margin:6px 0 10px}
@@ -459,7 +486,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v77</div>
+  <div class="buildtag" id="buildTag">v79</div>
 </header>
 
 <main>
@@ -561,7 +588,12 @@ nav a.active svg{color:var(--red)}
     <h1 class="h-title">درس النهاردة</h1>
     <p class="lead">جملة واحدة كل يوم. اسمعها، كررها بصوتك، وبكرة جملة جديدة.</p>
 
-    <div class="card">
+    <div class="card coursecard">
+        <div class="k" style="font-weight:800">الكورس الكامل — من A لـ Z</div>
+        <p class="hint" style="margin:4px 0 10px">٧ مستويات. المستوى الأول مفتوح، والباقي بيتفتح لما تنجح في اللي قبله بـ٧٠٪.</p>
+        <div id="courseBody"></div>
+      </div>
+      <div class="card">
       <div class="speech">
         <img data-face="1" alt="">
         <div class="bubble">خد جملة النهاردة، وسمعني نطقك بعد ما تسمعها مني 👇</div>
@@ -1699,7 +1731,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v77";
+  var BUILD = "v79";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
@@ -2716,6 +2748,261 @@ var FACES = window.NOOR_FACES || {};
     return /[\u0600-\u06FF]/.test(String(text || "")) ? "ar" : "en";
   }
 
+/* Noor course: 7 locked levels, English for Egyptian kids, A1. All content written for this app. */
+var COURSE = [
+  {id: 1, name: "الحروف والأصوات", sub: "Letters and sounds", units: [
+    {t: "A – F", w: [["apple", "تفاحة"], ["ball", "كورة"], ["cat", "قطة"]], s: ["A is for apple.", "A تعني تفاحة."]},
+    {t: "G – L", w: [["dog", "كلب"], ["egg", "بيضة"], ["fish", "سمكة"]], s: ["I see a fish.", "أنا شايف سمكة."]},
+    {t: "M – R", w: [["hat", "قبعة"], ["ice", "تلج"], ["juice", "عصير"]], s: ["This is my hat.", "دي قبعتي."]},
+    {t: "S – Z", w: [["kite", "طيّارة ورق"], ["milk", "لبن"], ["sun", "شمس"]], s: ["The sun is hot.", "الشمس حر."]}
+  ]},
+  {id: 2, name: "كلماتي الأولى", sub: "My first words", units: [
+    {t: "الألوان", w: [["red", "أحمر"], ["blue", "أزرق"], ["green", "أخضر"]], s: ["My bag is blue.", "شنطتي زرقا."]},
+    {t: "الأرقام", w: [["one", "واحد"], ["two", "اتنين"], ["three", "تلاتة"]], s: ["I have two books.", "عندي كتابين."]},
+    {t: "العيلة", w: [["mother", "ماما"], ["father", "بابا"], ["sister", "أختي"]], s: ["This is my sister.", "دي أختي."]},
+    {t: "الجسم", w: [["hand", "إيد"], ["eye", "عين"], ["head", "راس"]], s: ["Wash your hands.", "اغسل إيديك."]}
+  ]},
+  {id: 3, name: "جمل بسيطة", sub: "Simple sentences", units: [
+    {t: "I am", w: [["happy", "مبسوط"], ["sad", "زعلان"], ["tired", "تعبان"]], s: ["I am happy today.", "أنا مبسوط النهاردة."]},
+    {t: "I have", w: [["pen", "قلم"], ["book", "كتاب"], ["bag", "شنطة"]], s: ["I have a pen.", "عندي قلم."]},
+    {t: "I like", w: [["like", "بحب"], ["want", "عايز"], ["need", "محتاج"]], s: ["I like milk.", "أنا بحب اللبن."]},
+    {t: "This is", w: [["school", "مدرسة"], ["house", "بيت"], ["street", "شارع"]], s: ["This is my school.", "دي مدرستي."]}
+  ]},
+  {id: 4, name: "أسئلة وأجوبة", sub: "Questions", units: [
+    {t: "What", w: [["what", "إيه"], ["this", "ده"], ["that", "ده هناك"]], s: ["What is this?", "ده إيه؟"]},
+    {t: "Where", w: [["where", "فين"], ["here", "هنا"], ["there", "هناك"]], s: ["Where is the book?", "الكتاب فين؟"]},
+    {t: "Who", w: [["who", "مين"], ["he", "هو"], ["she", "هي"]], s: ["Who is he?", "هو مين؟"]},
+    {t: "How", w: [["how", "إزاي"], ["fine", "كويس"], ["very", "جدًا"]], s: ["How are you? I am fine.", "إنت عامل إيه؟ أنا كويس."]}
+  ]},
+  {id: 5, name: "المحادثة اليومية", sub: "Everyday talk", units: [
+    {t: "التحية", w: [["hello", "أهلًا"], ["goodbye", "مع السلامة"], ["please", "لو سمحت"]], s: ["Hello! How are you?", "أهلًا! إنت عامل إيه؟"]},
+    {t: "السوق", w: [["price", "سعر"], ["money", "فلوس"], ["cheap", "رخيص"]], s: ["How much is this?", "ده بكام؟"]},
+    {t: "المدرسة", w: [["teacher", "مدرس"], ["student", "طالب"], ["lesson", "درس"]], s: ["The lesson starts now.", "الدرس بيبدأ دلوقتي."]},
+    {t: "الأكل", w: [["bread", "عيش"], ["water", "مياه"], ["tea", "شاي"]], s: ["I want water, please.", "عايز مياه لو سمحت."]}
+  ]},
+  {id: 6, name: "الوقت والأرقام", sub: "Time and numbers", units: [
+    {t: "الأيام", w: [["today", "النهاردة"], ["tomorrow", "بكرة"], ["yesterday", "امبارح"]], s: ["I will go tomorrow.", "أنا هروح بكرة."]},
+    {t: "الوقت", w: [["morning", "الصبح"], ["evening", "بالليل"], ["clock", "ساعة"]], s: ["I wake up in the morning.", "أنا بصحى الصبح."]},
+    {t: "الفلوس", w: [["pound", "جنيه"], ["change", "فكة"], ["expensive", "غالي"]], s: ["This is too expensive.", "ده غالي أوي."]},
+    {t: "اليوم", w: [["wake up", "أصحى"], ["work", "أشتغل"], ["sleep", "أنام"]], s: ["I work every day.", "أنا بشتغل كل يوم."]}
+  ]},
+  {id: 7, name: "محادثة أطول", sub: "Longer talks", units: [
+    {t: "الوصف", w: [["big", "كبير"], ["small", "صغير"], ["beautiful", "جميل"]], s: ["My house is small but beautiful.", "بيتي صغير بس جميل."]},
+    {t: "الخطط", w: [["will", "هعمل"], ["want to", "عايز"], ["going to", "هروح"]], s: ["I am going to study English.", "أنا هدرس إنجليزي."]},
+    {t: "الإحساس", w: [["angry", "غضبان"], ["hungry", "جعان"], ["thirsty", "عطشان"]], s: ["I am hungry now.", "أنا جعان دلوقتي."]},
+    {t: "المراجعة", w: [["ask", "أسأل"], ["answer", "أجاوب"], ["practice", "أتمرن"]], s: ["I practice English every day.", "أنا بتمرن إنجليزي كل يوم."]}
+  ]}
+];
+
+  /* ---------- course: 7 levels, only level 1 open, pass 70% to unlock the next ---------- */
+  var COURSE_KEY = "noor.course.v1";
+  var course = {passed: {}, units: {}, cur: null};
+  function courseLoad(){
+    try{
+      var v = JSON.parse(localStorage.getItem(COURSE_KEY) || "{}");
+      course.passed = v.passed || {};
+      course.units = v.units || {};
+    }catch(e){ course.passed = {}; course.units = {}; }
+  }
+  function courseSave(){
+    try{ localStorage.setItem(COURSE_KEY, JSON.stringify({passed: course.passed, units: course.units})); }catch(e){}
+  }
+  function levelOpen(id){ return id === 1 || !!course.passed[id - 1]; }
+  function levelPct(lv){
+    var done = 0;
+    lv.units.forEach(function(u, i){ if(course.units[lv.id + ":" + i]) done++; });
+    return Math.round(done * 100 / lv.units.length);
+  }
+  function shuffle(a){
+    a = a.slice();
+    for(var i = a.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+  function levelWords(lv){
+    var out = [];
+    lv.units.forEach(function(u){ u.w.forEach(function(w){ out.push(w); }); });
+    return out;
+  }
+  function makeWordQ(lv, w){
+    var pool = levelWords(lv).filter(function(x){ return x[0] !== w[0]; });
+    var wrong = shuffle(pool).slice(0, 2).map(function(x){ return x[0]; });
+    var opts = shuffle([w[0]].concat(wrong));
+    return {q: "What is «" + w[1] + "» in English?", qAr: "«" + w[1] + "» بالإنجليزي إيه؟", opts: opts, a: opts.indexOf(w[0])};
+  }
+  function makeSentenceQ(lv, u){
+    var others = [];
+    lv.units.forEach(function(x){ if(x.s[0] !== u.s[0]) others.push(x.s[0]); });
+    var opts = shuffle([u.s[0]].concat(shuffle(others).slice(0, 2)));
+    return {q: "Which sentence means: «" + u.s[1] + "»?", qAr: "أنهي جملة معناها: «" + u.s[1] + "»؟", opts: opts, a: opts.indexOf(u.s[0])};
+  }
+  function unitQuiz(lv, ui){
+    var u = lv.units[ui], qs = [];
+    u.w.forEach(function(w){ qs.push(makeWordQ(lv, w)); });
+    qs.push(makeSentenceQ(lv, u));
+    return qs;
+  }
+  function finalQuiz(lv){
+    var all = [];
+    lv.units.forEach(function(u, i){ unitQuiz(lv, i).forEach(function(q){ all.push(q); }); });
+    return shuffle(all).slice(0, 5);
+  }
+
+  var quiz = null;
+  function startQuiz(items, title, pass, onPass){
+    quiz = {items: items, i: 0, right: 0, title: title, pass: pass, onPass: onPass, locked: false};
+    renderQuiz();
+  }
+  function renderQuiz(){
+    var host = document.getElementById("courseBody");
+    if(!host || !quiz) return;
+    if(quiz.i >= quiz.items.length){ return quizDone(); }
+    var it = quiz.items[quiz.i];
+    host.innerHTML = "";
+    var h = document.createElement("div");
+    h.className = "qh";
+    h.textContent = quiz.title + " · " + (quiz.i + 1) + " / " + quiz.items.length;
+    host.appendChild(h);
+    var q = document.createElement("div");
+    q.className = "qq";
+    q.textContent = it.q;
+    host.appendChild(q);
+    var qa = document.createElement("div");
+    qa.className = "qqar";
+    qa.textContent = it.qAr;
+    host.appendChild(qa);
+    var box = document.createElement("div");
+    box.className = "qopts";
+    it.opts.forEach(function(o, oi){
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "qopt";
+      b.textContent = o;
+      b.addEventListener("click", function(){
+        if(quiz.locked) return;
+        quiz.locked = true;
+        var ok = oi === it.a;
+        b.classList.add(ok ? "ok" : "bad");
+        if(!ok){ var right = box.querySelectorAll(".qopt")[it.a]; if(right) right.classList.add("ok"); }
+        if(ok) quiz.right++;
+        setTimeout(function(){ quiz.locked = false; quiz.i++; renderQuiz(); }, ok ? 600 : 1100);
+      });
+      box.appendChild(b);
+    });
+    host.appendChild(box);
+  }
+  function quizDone(){
+    var host = document.getElementById("courseBody");
+    var pct = Math.round(quiz.right * 100 / quiz.items.length);
+    var pass = pct >= quiz.pass;
+    host.innerHTML = "";
+    var c = document.createElement("div");
+    c.className = "qdone " + (pass ? "ok" : "bad");
+    c.innerHTML = "<b>" + (pass ? "نجحت!" : "لسه محتاج تحاول تاني") + "</b><div>" + quiz.right + " صح من " + quiz.items.length + " · " + pct + "%</div>";
+    host.appendChild(c);
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "btn";
+    b.textContent = pass ? "كمّل" : "جرّب تاني";
+    b.addEventListener("click", function(){
+      var cb = quiz.onPass;
+      var wasPass = pass;
+      quiz = null;
+      if(wasPass && cb) cb();
+      else openLevelView(course.cur);
+    });
+    host.appendChild(b);
+  }
+
+  function openLevelView(id){
+    var lv = null;
+    COURSE.forEach(function(l){ if(l.id === id) lv = l; });
+    if(!lv) return;
+    if(!levelOpen(id)){ toast("خلص المستوى " + (id - 1) + " الأول"); return; }
+    course.cur = id;
+    var host = document.getElementById("courseBody");
+    host.innerHTML = "";
+    var back = document.createElement("button");
+    back.type = "button"; back.className = "btn ghost"; back.textContent = "رجوع للمستويات";
+    back.addEventListener("click", function(){ course.cur = null; renderCourse(); });
+    host.appendChild(back);
+    var h = document.createElement("div");
+    h.className = "lvtitle";
+    h.textContent = "المستوى " + lv.id + " · " + lv.name;
+    host.appendChild(h);
+    lv.units.forEach(function(u, i){
+      var key = lv.id + ":" + i;
+      var card = document.createElement("div");
+      card.className = "ucard" + (course.units[key] ? " done" : "");
+      var t = document.createElement("div");
+      t.className = "ut";
+      t.textContent = (i + 1) + ". " + u.t;
+      card.appendChild(t);
+      var w = document.createElement("div");
+      w.className = "uw";
+      w.textContent = u.w.map(function(x){ return x[0]; }).join(" · ");
+      card.appendChild(w);
+      if(course.units[key]){ var d = document.createElement("span"); d.className = "udone"; d.textContent = "خلصت"; card.appendChild(d); }
+      card.addEventListener("click", function(){
+        startQuiz(unitQuiz(lv, i), u.t, 0, function(){
+          course.units[key] = true; courseSave(); renderCourse(); openLevelView(lv.id);
+        });
+      });
+      host.appendChild(card);
+    });
+    var allDone = lv.units.every(function(u, i){ return !!course.units[lv.id + ":" + i]; });
+    var fin = document.createElement("button");
+    fin.type = "button";
+    fin.className = "btn";
+    fin.textContent = course.passed[lv.id] ? "الاختبار النهائي (خلصته)" : "الاختبار النهائي";
+    fin.disabled = !allDone && !course.passed[lv.id];
+    if(!allDone && !course.passed[lv.id]) fin.textContent = "الاختبار النهائي — خلّص الوحدات الأول";
+    fin.addEventListener("click", function(){
+      if(!allDone && !course.passed[lv.id]) return;
+      startQuiz(finalQuiz(lv), "اختبار المستوى " + lv.id, 70, function(){
+        course.passed[lv.id] = true; courseSave(); course.cur = null; renderCourse();
+        toast(lv.id < COURSE.length ? "اتفتح المستوى " + (lv.id + 1) : "خلصت الكورس كله 🎉");
+      });
+    });
+    host.appendChild(fin);
+  }
+
+  function renderCourse(){
+    var host = document.getElementById("courseBody");
+    if(!host) return;
+    if(quiz) return;
+    if(course.cur){ openLevelView(course.cur); return; }
+    host.innerHTML = "";
+    COURSE.forEach(function(lv){
+      var open = levelOpen(lv.id);
+      var card = document.createElement("div");
+      card.className = "lvcard" + (open ? "" : " locked") + (course.passed[lv.id] ? " passed" : "");
+      var num = document.createElement("div");
+      num.className = "lvnum";
+      num.textContent = lv.id;
+      card.appendChild(num);
+      var mid = document.createElement("div");
+      mid.className = "lvmid";
+      var nm = document.createElement("div");
+      nm.className = "lvname";
+      nm.textContent = lv.name;
+      mid.appendChild(nm);
+      var sb = document.createElement("div");
+      sb.className = "lvsub";
+      sb.textContent = open ? (course.passed[lv.id] ? "خلصت ✓" : levelPct(lv) + "% · " + lv.units.length + " وحدات") : "يتفتح لما تخلص المستوى " + (lv.id - 1);
+      mid.appendChild(sb);
+      card.appendChild(mid);
+      var lock = document.createElement("div");
+      lock.className = "lvlock";
+      lock.textContent = course.passed[lv.id] ? "✓" : (open ? "›" : "🔒");
+      card.appendChild(lock);
+      card.addEventListener("click", function(){
+        if(!open){ toast("خلص المستوى " + (lv.id - 1) + " الأول"); return; }
+        openLevelView(lv.id);
+      });
+      host.appendChild(card);
+    });
+  }
+
   /* ---------- home: speech recognition only (no getUserMedia, no MediaRecorder) ----------
      Android Chrome gives the mic to ONE API at a time: opening getUserMedia or MediaRecorder
      next to webkitSpeechRecognition makes the recognizer return no-speech / audio-capture.
@@ -3087,6 +3374,8 @@ var FACES = window.NOOR_FACES || {};
   if(location.search.indexOf("fake=1") !== -1){
     window.__noorFake = function(txt){ FAKE_HEARD.push(String(txt)); };
     window.__noorEndTurn = function(){ endTurn(); };
+    window.__noorQuiz = function(){ return quiz ? {i: quiz.i, n: quiz.items.length, a: quiz.items[quiz.i].a, right: quiz.right} : null; };
+    window.__noorCourse = function(){ return {passed: course.passed, units: course.units}; };
     window.__noorConvo = function(){ return {on: convo.on, auto: convo.auto, turns: convo.turns, busy: homeBusy}; };
     window.__noorSpeakTest = function(text){
       setExpression("neutral");
@@ -3099,6 +3388,7 @@ var FACES = window.NOOR_FACES || {};
   /* ---------- routing ---------- */
   var SCREENS = ["home","lesson","talk","mistakes","progress","about"];
   function route(){
+    setTimeout(function(){ try{ renderCourse(); }catch(e){} }, 0);
     var h = (location.hash || "#home").replace("#","");
     if(SCREENS.indexOf(h) === -1) h = "home";
     SCREENS.forEach(function(id){
@@ -3147,6 +3437,8 @@ var FACES = window.NOOR_FACES || {};
   /* ---------- boot ---------- */
   renderAll();
   aiLoad();
+  courseLoad();
+  renderCourse();
   paintVoices();
   paintTtsInfo();
   setTimeout(paintTtsInfo, 800);
