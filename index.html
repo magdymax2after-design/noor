@@ -424,7 +424,7 @@ nav a.active svg{color:var(--red)}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v56</div>
+  <div class="buildtag" id="buildTag">v57</div>
 </header>
 
 <main>
@@ -1496,7 +1496,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v56";
+  var BUILD = "v57";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
@@ -2589,7 +2589,11 @@ var FACES = window.NOOR_FACES || {};
   renderAll();
   route();
   scheduleBlink();
-  if(window.AVATAR_ART && window.NoorStage){ window.NoorStage.apply(); }
+  /* art flag: the kit's head frames are not pixel-aligned across expressions
+     (neutral 584x533, welcome 541x533, explaining 527x533), so the figure changes
+     size when the expression changes. Off until the frames are aligned. */
+  var ART_ENABLED = false;
+  if(ART_ENABLED && window.AVATAR_ART && window.NoorStage){ window.NoorStage.apply(); }
 
   if("serviceWorker" in navigator){
     window.addEventListener("load", function(){
@@ -2601,4 +2605,4 @@ var FACES = window.NOOR_FACES || {};
 })();
 </script>
 </body>
-               </html>
+  </html>
