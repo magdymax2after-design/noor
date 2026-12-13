@@ -556,7 +556,16 @@ nav a.active svg{color:var(--red)}
    patches land on the lips, and the hero crops the sides instead of squeezing her */
 #sc-home .hero .stage{
   position:absolute;top:0;bottom:0;left:50%;right:auto;height:100%;aspect-ratio:9/16;
+  overflow:hidden;                     /* v143: the zoom crops here, never outside the portrait */
+  --fig-s:1.12;                        /* how much bigger she is inside the frame */
+  --fig-o:50% 22%;                     /* the point that stays put: her face */
   width:var(--stage-w, 100%);transform:translateX(-50%);
+}
+#sc-home .hero .stage .fig{
+  position:absolute;inset:0;
+  transform:scale(var(--fig-s, 1.12));
+  transform-origin:var(--fig-o, 50% 22%);
+  will-change:transform;
 }
 #sc-home .hero .face .patch{
   position:absolute;display:block;background-repeat:no-repeat;background-size:600% 300%;
@@ -707,7 +716,7 @@ html:has(body.on-home){overflow:hidden}
   </div>
   <div class="spacer"></div>
   <div class="lvlpill" id="topLevel">A1</div>
-  <div class="buildtag" id="buildTag">v142</div>
+  <div class="buildtag" id="buildTag">v143</div>
 </header>
 
 <main>
@@ -717,6 +726,8 @@ html:has(body.on-home){overflow:hidden}
     <div class="hero">
       <div class="face" id="face">
         <div class="stage" id="stage">
+          <!-- v143: one wrapper around every layer, so the zoom moves the portrait and the mouth patches together -->
+          <div class="fig" id="stageFig">
           <img class="lyr body" id="stageBody" alt="" aria-hidden="true" style="display:none">
           <img class="lyr pose" id="poseA" alt="" aria-hidden="true">
           <img class="lyr pose" id="poseB" alt="" aria-hidden="true">
@@ -729,6 +740,7 @@ html:has(body.on-home){overflow:hidden}
           </div>
           <img class="lyr hands" id="handA" alt="" aria-hidden="true">
           <img class="lyr hands" id="handB" alt="" aria-hidden="true">
+          </div>
         </div>
       </div>
       <div class="badge"><i></i> جاهزة تسمعك</div>
@@ -2505,7 +2517,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v142";
+  var BUILD = "v143";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
