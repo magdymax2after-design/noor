@@ -2651,7 +2651,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v152";
+  var BUILD = "v153";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
@@ -4027,6 +4027,25 @@ var FACES = window.NOOR_FACES || {};
     }
     return {ar: ar, en: en};
   }
+  /* v153: the brain may answer AR first or EN first, and it sometimes leaves the prefix in the
+     text. This reads both lines in any order, strips the prefix, and never repeats one line twice. */
+  function aiSplitTwo(s){
+    var t = String(s || "").trim();
+    var ar = "", en = "";
+    var mAr = t.match(/AR\s*[:\uFF1A]\s*([\s\S]*?)(?=\s*(?:\r?\n|\s{2,})\s*EN\s*[:\uFF1A]|$)/i);
+    var mEn = t.match(/EN\s*[:\uFF1A]\s*([\s\S]*?)(?=\s*(?:\r?\n|\s{2,})\s*AR\s*[:\uFF1A]|$)/i);
+    if(mAr) ar = mAr[1].trim();
+    if(mEn) en = mEn[1].trim();
+    if(ar || en){
+      ar = ar.replace(/^(?:AR|EN)\s*[:\uFF1A]\s*/i, "").trim();
+      en = en.replace(/^(?:AR|EN)\s*[:\uFF1A]\s*/i, "").trim();
+      return {ar: ar, en: en};
+    }
+    var idx = t.search(/[\u0600-\u06FF]/);
+    if(idx > 0) return {ar: t.slice(idx).trim(), en: t.slice(0, idx).trim()};
+    if(idx === 0) return {ar: t, en: ""};
+    return {ar: "", en: t};
+  }
   /* no key: still answer the Arabic questions that can be answered from the word list */
   /* a small word list so Arabic questions about common words still get an answer without a key */
   var WORD_AR2 = {"go": "بروح / أروح", "went": "رحت (ماضي go)", "gone": "(التصريف التالت من go)", "eat": "آكل", "ate": "أكلت (ماضي eat)", "see": "أشوف", "saw": "شفت (ماضي see)", "take": "آخد", "took": "خدت (ماضي take)", "make": "أعمل", "made": "عملت (ماضي make)", "come": "آجي", "came": "جيت (ماضي come)", "drink": "أشرب", "drank": "شربت (ماضي drink)", "buy": "أشتري", "bought": "اشتريت (ماضي buy)", "meet": "أتقابل", "met": "اتقابلت (ماضي meet)", "do": "أعمل", "did": "عملت (ماضي do)", "have": "عندي", "had": "كان عندي (ماضي have)", "is": "يكون (هو / هي)", "are": "تكون (إنت / هم)", "was": "كان", "were": "كانوا", "get": "أجيب", "got": "جبت (ماضي get)", "say": "أقول", "said": "قلت (ماضي say)", "tell": "أحكي", "told": "حكيت (ماضي tell)", "know": "أعرف", "knew": "عرفت (ماضي know)", "think": "أفتكر", "thought": "افتكرت (ماضي think)", "want": "عايز", "like": "أحب", "need": "محتاج", "work": "أشتغل", "worked": "اشتغلت", "play": "ألعب", "played": "لعبت", "study": "أذاكر", "studied": "ذاكرت", "live": "أسكن / أعيش", "lived": "سكنت", "speak": "أتكلم", "spoke": "اتكلمت", "learn": "أتعلم", "learned": "اتعلمت", "read": "أقرأ", "write": "أكتب", "wrote": "كتبت"};
@@ -5057,33 +5076,31 @@ var COURSE = [
           speakReply(echoReply());
           return;
         }
-        if(chatMode === "ar"){
-          var p2 = aiSplitAr(reply);
-          if(isEcho(p2.ar, clean) || isEcho(p2.en, clean)){
-            diagLog("brain echoed the student (ar split)");
-            speakReply(echoReply());
-            return;
-          }
-          speakReply({en: p2.en, ar: p2.ar, ai: true, arFirst: true});
+        var two = aiSplitTwo(reply);
+        if(isEcho(two.ar, clean) || isEcho(two.en, clean)){
+          diagLog("brain echoed the student (split)");
+          speakReply(echoReply());
           return;
         }
-        var enPart = reply, arPart = "";
-        var mAR = reply.match(/(?:^|[\s\n])AR\s*[:：]\s*([\s\S]+)$/i);
-        if(mAR){ arPart = mAR[1].trim(); enPart = reply.slice(0, mAR.index).trim(); }
-        if(!arPart){
-          /* no marker: split at the first Arabic letter */
-          var idxAr = reply.search(/[\u0600-\u06FF]/);
-          if(idxAr > 0){ enPart = reply.slice(0, idxAr).trim(); arPart = reply.slice(idxAr).trim(); }
-          else if(idxAr === 0){ arPart = reply; enPart = ""; }
+        /* v153: what is shown follows the mode he picked, and the prefix never reaches the screen.
+           Arabic mode -> AR only, English mode -> EN only, auto -> both. One line shows once. */
+        if(chatMode === "ar"){
+          /* Arabic mode shows both lines: the English sentence he is learning first in the AR block,
+             then the English itself. AR first, EN under it. */
+          speakReply({en: two.en || "", ar: two.ar || two.en, ai: true, arFirst: true});
+          return;
         }
-        /* v151: an Arabic-only reply shows one Arabic line. It is never copied into the
-           English slot, because that printed the same sentence twice in one bubble. */
-        if(arPart || !enPart){ speakReply({en: enPart, ar: arPart, speak: enPart, ai: true}); return; }
-        /* the model answered in English only: translate so the Arabic is always there */
-        aiTranslate(enPart, function(terr, tar){
-          if(!terr && tar){ speakReply({en: enPart, ar: tar, speak: enPart, ai: true}); return; }
-          /* no translation: fall back to the bank reply, which always carries both languages */
-          speakReply(bankReply);
+        if(chatMode === "en"){
+          speakReply({en: two.en || two.ar, ar: "", ai: true});
+          return;
+        }
+        if(two.ar && two.en){ speakReply({en: two.en, ar: two.ar, speak: two.en, ai: true, arFirst: true}); return; }
+        if(two.ar){ speakReply({en: "", ar: two.ar, ai: true, arFirst: true}); return; }  /* one line shows once */
+        if(!two.en){ speakReply(bankReply); return; }
+        /* English only in auto mode: add the Arabic so both languages are there */
+        aiTranslate(two.en, function(terr, tar){
+          if(!terr && tar && !isEcho(tar, two.en)){ speakReply({en: two.en, ar: tar, speak: two.en, ai: true}); return; }
+          speakReply({en: two.en, ar: "", ai: true});
         });
       });
       return;
@@ -5390,4 +5407,4 @@ var COURSE = [
 })();
 </script>
 </body>
-  </html>
+  </ht
