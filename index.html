@@ -1431,9 +1431,11 @@ var FACES = window.NOOR_FACES || {};
   var NET_FIRST = false; /* the chosen voice failed: speak from the network instead of the phone */
   var TTS_LAST = "";   /* the exact reason the Gemini voice failed, shown in the label */
   var TTS_QUOTA = false; /* 429 seen: stop asking Google again this session */
-  var VOICE_SRC = VOICE_SRC_INIT || "salma-warm"; /* the chosen voice row, stored in localStorage */
+  /* v152: one voice for the whole app — no cabinet, no dialects, no user choice. */
+  var VOICE_SRC = "noor";
   /* v141: the voice cabinet. every row that carries `voice` speaks through the worker as ?voice=&rate=&pitch= */
   var VOICE_ROWS = [
+    {id:"noor", name:"نور", sub:"صوت نور", voice:"ar-EG-SalmaNeural", rate:"+5%", pitch:"+20Hz", group:"eg"},
     {id:"callirrhoe", name:"صوتي (دافٍ - سيرفر)", sub:"صوت نور الأصلي · ١٠ مرات في اليوم", group:"own"},
     {id:"salma-warm",    name:"دافي",        sub:"مصري · الافتراضي",        voice:"ar-EG-SalmaNeural", rate:"-10%", pitch:"-2Hz",  group:"eg"},
     {id:"salma-calm",    name:"هادي",        sub:"مصري · أهدى شوية",        voice:"ar-EG-SalmaNeural", rate:"-5%",  pitch:"-1Hz",  group:"eg"},
@@ -1475,7 +1477,7 @@ var FACES = window.NOOR_FACES || {};
     if(!el) return;
     /* v139: one label, no voice names. whether his own voice played or Salma stepped in silently,
        the screen says the same thing. */
-    el.textContent = "صوت: دافٍ";
+    el.textContent = "نور";
   }
   /* v142: pre-recorded sentences. the worker keeps a library of sentences recorded in a better voice
      than Salma; when a sentence matches exactly we play the file, otherwise the normal voice speaks.
@@ -1547,6 +1549,16 @@ var FACES = window.NOOR_FACES || {};
     return "مش شغالة — الشبكة رفضت";
   }
   function paintVoices(){
+    /* v152: the voice cabinet is gone from the screen; there is one voice now. */
+    var _vl = document.getElementById("voiceList");
+    if(_vl && _vl.closest){ var _card = _vl.closest(".card"); if(_card) _card.style.display = "none"; }
+    var _cap = document.getElementById("voiceCap");
+    if(_cap) _cap.style.display = "none";
+    var _ti = document.getElementById("ttsInfo");
+    if(_ti) _ti.style.display = "none";
+    return;
+  }
+  function paintVoicesDead(){
       var box = document.getElementById("voiceList");
     var cap = document.getElementById("voiceCap");
     if(cap && !AI.key){ cap.style.display = "none"; cap.textContent = ""; }
@@ -2639,7 +2651,7 @@ var FACES = window.NOOR_FACES || {};
 
 
   /* ---------- build + diagnostics ---------- */
-  var BUILD = "v151";
+  var BUILD = "v152";
   var DIAG = [];
   function diagLog(msg){
     var d = new Date();
